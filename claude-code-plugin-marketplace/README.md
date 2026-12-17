@@ -1,5 +1,7 @@
 # Claude Code 插件市集範例（遊戲開發團隊）
 
+[← 回到總覽](../README.md)
+
 > 範例專案：示範一個遊戲開發團隊怎麼把 Claude Code 的工作方式，做成**可版本控管、一鍵安裝的插件市集**（plugin marketplace）。
 > 範例裡的專案代號（`proja`／`projb`）、主機、網址與帳號都是虛構或佔位值。
 
