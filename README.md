@@ -10,6 +10,14 @@
 
 詳細說明見各資料夾的 README。
 
+## 活動匯入流程
+
+企劃、AI、MCP 在整條流程中各自負責的步驟：從企劃在 Google Drive 排活動計畫開始，經資料合法性檢查、產生 xlsx 與 json，先在測試服匯入、啟動、連線驗證，通過後進 git 版控，再到正式服重複同樣的匯入與驗證。每一個測試關卡失敗就停下來，找出是哪個流程出錯。
+
+[![活動匯入流程](docs/activity-import-flow.jpg)](docs/activity-import-flow.jpg)
+
+點圖可看原尺寸：[`docs/activity-import-flow.jpg`](docs/activity-import-flow.jpg)
+
 ## 下載與試玩 demo（約 3 分鐘）
 
 ### 1. 下載
