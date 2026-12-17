@@ -1,0 +1,23 @@
+{
+  "name": "asana-tools",
+  "description": "Asana 任務處理工具集，提供 OAuth 安裝指令、任務分析、附件處理、工作流程自動化、任務驗證",
+  "version": "1.12.0",
+  "author": {
+    "name": "Team"
+  },
+  "license": "MIT",
+  "keywords": [
+    "asana",
+    "task-management",
+    "workflow",
+    "automation",
+    "productivity",
+    "mcp"
+  ],
+  "skills": [
+    "./skills"
+  ],
+  "commands": [
+    "./commands"
+  ]
+}

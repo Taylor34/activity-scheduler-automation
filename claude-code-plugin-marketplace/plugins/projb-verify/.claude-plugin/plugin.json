@@ -1,0 +1,22 @@
+{
+  "name": "projb-verify",
+  "description": "[projb 專用] projb 功能／活動驗證：照「測試流程」驗證遊戲的某個功能或某個上線活動。流程由企劃維護、依功能分、一個功能一份 .md 放在 flows/（git 追蹤、要用才讀）。AI 認出要驗哪個功能，讀對應流程，照步驟用 protobuftester（送收封包、GM）或 verify-claude 容器（活動調時間→玩→收結算信→改回）執行，結果回在對話。企劃可用聊天新增或調整流程（在 flows/ 加改 .md）。開發人員本機、企劃的 Telegram 機器人在 projb 測試機上都能用。",
+  "version": "1.1.0",
+  "author": {
+    "name": "Team"
+  },
+  "license": "MIT",
+  "keywords": [
+    "projb",
+    "verify",
+    "test",
+    "qa",
+    "game",
+    "activity",
+    "proto",
+    "flow"
+  ],
+  "skills": [
+    "./skills"
+  ]
+}

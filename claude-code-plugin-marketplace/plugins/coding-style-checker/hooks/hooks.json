@@ -1,0 +1,28 @@
+{
+  "description": "coding-style-checker：session 開始時（專案有 .cs 才觸發）提醒先載入 C# 規範；每次 Edit／Write 到 .cs 檔後做機械式規範檢查，違規直接回給 Claude 修正",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/check-cs.sh\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

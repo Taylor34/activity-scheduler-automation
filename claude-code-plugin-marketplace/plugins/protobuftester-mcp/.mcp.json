@@ -1,0 +1,12 @@
+{
+  "protobuftester": {
+    "type": "stdio",
+    "command": "git",
+    "args": ["-C", "${CLAUDE_PLUGIN_ROOT}", "-c", "alias.team-mcp-launch=!bash \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.sh\"", "team-mcp-launch"],
+    "env": {
+      "PBT_UV": "${CLAUDE_PLUGIN_DATA}/../../../team-uv/bin/uv",
+      "PYTHONUNBUFFERED": "1",
+      "PYTHONUTF8": "1"
+    }
+  }
+}

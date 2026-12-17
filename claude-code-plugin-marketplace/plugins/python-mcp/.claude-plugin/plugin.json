@@ -1,0 +1,20 @@
+{
+  "name": "python-mcp",
+  "description": "Python MCP Server - 提供 Python 程式碼執行、Excel/Word 文件處理、語法分析等功能。安裝即用、不用重開：首次啟動在背景自動安裝 uv 與 Python 環境，裝好工具自動出現，不需預裝。",
+  "version": "1.2.2",
+  "author": {
+    "name": "Team"
+  },
+  "license": "MIT",
+  "keywords": [
+    "python",
+    "mcp",
+    "excel",
+    "word",
+    "code-execution"
+  ],
+  "skills": [
+    "./skills"
+  ],
+  "mcpServers": "./.mcp.json"
+}

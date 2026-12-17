@@ -1,0 +1,20 @@
+{
+  "name": "projb-project-bundle",
+  "description": "[projb 專案一鍵安裝] 裝這一個，就會自動裝好 projb 專案的測試流程：protobuftester-mcp（proto 測試，選 projb 的 proto 來源與 server）、projb-verify（照測試流程驗功能或活動）。在 projb 專案裡裝（project scope）；共用的 plugin 請另外裝 team-common-bundle。本身沒有任何功能，只負責帶入相依。",
+  "version": "1.0.0",
+  "author": {
+    "name": "Team"
+  },
+  "license": "MIT",
+  "keywords": [
+    "projb",
+    "bundle",
+    "one-click",
+    "setup",
+    "test"
+  ],
+  "dependencies": [
+    "protobuftester-mcp",
+    "projb-verify"
+  ]
+}

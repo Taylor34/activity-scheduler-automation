@@ -1,0 +1,16 @@
+[
+  {
+    "id": "v1",
+    "name": "demo 試算表：初版",
+    "schedule": "v1/schedule.csv",
+    "map": "map.csv",
+    "desc": "兩期、4 個活動，其中 3 個活動 ID 與表單內建範例相同；另有 1 筆「這期無直播活動」會被略過"
+  },
+  {
+    "id": "v2",
+    "name": "demo 試算表：更新版",
+    "schedule": "v2/schedule.csv",
+    "map": "map.csv",
+    "desc": "企劃改了三處（衝榜換 8009、第 2 期配套、直播換第二檔），並新增第 3 期"
+  }
+]

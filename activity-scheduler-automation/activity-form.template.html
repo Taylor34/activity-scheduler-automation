@@ -1,0 +1,49 @@
+<title>共服活動排程表單</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+__CSS__</style>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>共服活動排程表單</h1>
+      <span class="meta">資料：csvdata __CSV_VER__ · const.go __GO_VER__ · 網頁產出 __GENERATED__<span id="sync" class="sync">載入中…</span></span>
+    </div>
+    <nav class="actions">
+      <div class="seg" id="viewSeg">
+        <button type="button" data-view="edit" aria-pressed="true">編輯</button>
+        <button type="button" data-view="overview" aria-pressed="false">總覽</button>
+        <button type="button" data-view="settings" aria-pressed="false">設定</button>
+        <button type="button" data-view="history" aria-pressed="false">記錄</button>
+        <button type="button" data-view="dispatch" aria-pressed="false">送出</button>
+      </div>
+      <button type="button" class="btn" id="btnPeriod" title="像試算表按 +：一般／直播從上一期 +3 天，抽卡 +7 天，ID 與跨服分組自動">＋ 新增一期</button>
+      <button type="button" class="btn" id="btnSheet" hidden title="用 gen-activity-import.py 把企劃的試算表轉成活動，預覽後再匯入">從試算表匯入</button>
+      <button type="button" class="btn" id="btnImport">匯入 JSON</button>
+      <button type="button" class="btn primary" id="btnExport">匯出 act_import.json</button>
+      <div class="menu">
+        <button type="button" class="btn" id="btnMore" aria-haspopup="true" aria-expanded="false">更多 ▾</button>
+        <div class="menu-list" id="menuList" hidden>
+          <button type="button" data-menu="add">新增單一空白活動</button>
+          <button type="button" data-menu="user" hidden>改名字</button>
+          <button type="button" data-menu="help">欄位說明</button>
+        </div>
+      </div>
+    </nav>
+  </header>
+  <div class="issues" id="issues"></div>
+  <main class="layout">
+    <aside class="rail">
+      <div class="rail-head"><span>活動清單</span><span id="railCount" class="mono"></span></div>
+      <ol id="list"></ol>
+    </aside>
+    <section class="panel" id="panel"></section>
+  </main>
+  <dialog id="dlg"></dialog>
+  <div id="toast" class="toast" hidden></div>
+</div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+__JS__</script>

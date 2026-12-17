@@ -1,0 +1,114 @@
+{
+  "name": "活動匯入（排程表單 → 遊戲後台）",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "act-import",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "b1a0e6d2-0001-4a00-9000-000000000001",
+      "name": "收到表單送出",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -200,
+        0
+      ],
+      "webhookId": "a7c1e6d2-0001-4a00-9000-000000000001",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "activity-form token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const WF_VERSION = '0911-1746';\n// +---------------------------------------------------------------------+\n// | 後台清單（要送去哪些後台、帳密是什麼）。三個來源，依序找到就用：      |\n// |                                                                     |\n// | 1. 環境變數 ACT_TARGETS —— 有些 n8n 擋 Code 節點讀環境變數，擋了就跳過|\n// | 2. 上一個節點傳進來的 —— 建議做法：在 Webhook 後面接一個            |\n// |    Data Table 節點（Get rows）讀「後台清單」那張表。                  |\n// |    好處是兩個 workflow 共用同一張表，不會改一邊忘另一邊。            |\n// | 3. 下面的 TARGETS_INLINE —— 沒有上面兩者時的最後手段。               |\n// +---------------------------------------------------------------------+\nconst TARGETS_INLINE = [\n  // { code: 'local', name: '開發機 8088',\n  //   base_url: 'https://xxxx.ngrok-free.dev',\n  //   account: 'admin', password: 'admin',\n  //   tunnel_token: '隧道門票',\n  //   allow_verify: false, is_prod: false },\n];\n\n// Data Table 存布林值可能存成 true / \"true\" / 1 / \"1\"，統一轉一次\nconst truthy = v => v === true || v === 1 || v === '1' || String(v).toLowerCase() === 'true';\nconst normTarget = t => ({\n  code: String(t.code || ''), name: String(t.name || t.code || ''),\n  base_url: String(t.base_url || ''), account: String(t.account || ''), password: String(t.password || ''),\n  tunnel_token: String(t.tunnel_token || ''), gateway_url: String(t.gateway_url || ''),\n  allow_verify: truthy(t.allow_verify), is_prod: truthy(t.is_prod),\n  game: t.game || (t.game_server ? { server: t.game_server, account: t.game_account, password: t.game_password } : {}),\n});\n\nfunction loadTargets() {\n  let raw = '';\n  try { raw = $env.ACT_TARGETS || ''; } catch (e) { raw = ''; }\n  if (raw) {\n    try { return { list: JSON.parse(raw).map(normTarget), from: '環境變數 ACT_TARGETS' }; }\n    catch (e) { return { list: null, from: 'env', error: 'ACT_TARGETS 不是合法的 JSON：' + e.message }; }\n  }\n  try {                                   // 上一個節點餵進來的（Data Table 就是走這條）\n    const rows = $input.all().map(i => i.json).filter(x => x && x.code && x.base_url);\n    if (rows.length) return { list: rows.map(normTarget), from: 'Data Table' };\n  } catch (e) { /* 沒有輸入就算了 */ }\n  return { list: TARGETS_INLINE.map(normTarget), from: '節點裡的 TARGETS_INLINE' };\n}\n\n// Code 節點「匯入與上線」：登入 → 逐筆回查 → 匯入 → 再回查 → 上線 → 回寫進度給表單。\n// 每一步的對策都對應 docs/backend-activity-api-guide.html 的坑清單，改之前先看那份。\nconst http = this.helpers.httpRequest.bind(this);\n// 中間插了 Data Table 之類的節點之後，$json 就不是 webhook 的資料了，所以指名去拿\nlet IN0 = null;\ntry { IN0 = $('收到表單送出').first().json; } catch (e) { IN0 = $json; }\nconst IN = IN0.body || IN0;\nconst jobId = IN.job_id;\nconst callback = IN.callback;\nconst token = IN.callback_token;\nconst acts = Array.isArray(IN.acts) ? IN.acts : [];\nconst options = IN.options || {};\n\n// 回寫表單。壞掉不影響主流程（表單頁面自己會顯示「還在跑」）\nconst report = async (patch) => {\n  if (!callback) return;\n  try {\n    await http({ method: 'POST', url: callback, body: patch, json: true,\n                 headers: { 'X-Job-Token': token, 'ngrok-skip-browser-warning': 'true' } });\n  } catch (e) { /* ignore */ }\n};\nconst bail = async (msg) => {\n  await report({ status: 'failed', event: { stage: 'flow', ok: false, msg } });\n  return [{ json: { ok: false, job_id: jobId, error: msg, need_verify: false } }];\n};\n// 後台 session 過期會回 302 + HTML，不是 JSON（坑 6）。回 null 代表「這不是 JSON」\nconst asJson = (res) => {\n  const d = res && res.body !== undefined ? res.body : res;\n  if (typeof d !== 'string') return d || null;\n  const s = d.trim();\n  if (!s || s[0] === '<') return null;\n  try { return JSON.parse(s); } catch (e) { return null; }\n};\nconst fmt = ts => new Date((Number(ts) + 8 * 3600) * 1000).toISOString().slice(0, 19).replace('T', ' ');\n\nif (!acts.length) return await bail('沒有要送的活動');\n\nconst loaded = loadTargets();\nif (loaded.error) return await bail(loaded.error);\nconst targets = loaded.list;\nconst t = (Array.isArray(targets) ? targets : []).find(x => x && x.code === IN.target);\nif (!t) return await bail(`n8n 沒有這個後台設定：${IN.target}（清單讀自${loaded.from}，共 ${(targets || []).length} 筆）`);\nif (options.verify && (!t.allow_verify || t.is_prod)) return await bail(`「${t.name || t.code}」不能做調時間驗證`);\nconst base = String(t.base_url || '').replace(/\\/+$/, '');\nif (!base) return await bail(`後台設定「${t.code}」少了 base_url`);\n// 走 ngrok 隧道時要的兩個 header：門票（tunnel-proxy.py 驗）＋ 略過 ngrok 的瀏覽器警告插頁。\n// 沒走隧道的話 tunnel_token 不填即可，多帶一個 header 對後台無害。\nconst EXTRA = Object.assign({ 'ngrok-skip-browser-warning': 'true' },\n                            t.tunnel_token ? { 'X-Tunnel-Token': t.tunnel_token } : {});\n\n// ---- 登入：只認 code === \"0\"（坑 12：失敗也會發 session）----\nconst WFV = (typeof WF_VERSION !== 'undefined') ? WF_VERSION : '不明';\nawait report({ status: 'running', event: { stage: 'login', ok: true, msg: `登入 ${t.name || t.code}（workflow 版本 ${WFV}）` } });\nlet cookie = '';\ntry {\n  const res = await http({\n    method: 'POST', url: base + '/loginJson',\n    body: `account=${encodeURIComponent(t.account || '')}&password=${encodeURIComponent(t.password || '')}`,\n    headers: Object.assign({ 'Content-Type': 'application/x-www-form-urlencoded' }, EXTRA),\n    returnFullResponse: true, json: false,\n  });\n  const j = asJson(res);\n  if (!j) return await bail('登入回的不是 JSON，八成不是後台的網址：' + base);\n  if (String(j.code) !== '0') return await bail(`登入失敗（code ${j.code}）：${j.error_msg || ''}`);\n  const sc = (res.headers || {})['set-cookie'] || [];\n  cookie = (Array.isArray(sc) ? sc : [sc]).map(c => String(c).split(';')[0]).join('; ');\n  if (!cookie) return await bail('登入成功但沒拿到 cookie');\n} catch (e) { return await bail('連不到後台 ' + base + '：' + e.message); }\n\nconst H = Object.assign({ Cookie: cookie }, EXTRA);\n// page 和 limit 要一起帶，不然靜默回空（坑 5）\nconst listOne = async (id) => {\n  const res = await http({\n    method: 'GET', url: `${base}/activityList?page=1&limit=1&set_id=${encodeURIComponent(id)}`,\n    headers: H, returnFullResponse: true, json: false,\n  });\n  const j = asJson(res);\n  if (!j) throw new Error('後台回的不是 JSON（session 可能過期）');\n  return (j.data || []).find(x => String(x._id) === String(id)) || null;\n};\n\n// 後台實際有哪些 server_id。活動的跨服分組常常是照正式環境排的（1~48），\n// 本地／測試機通常只開幾個——對不上的那幾個會讓 /actContentSet 整筆回 831，\n// 所以先問清楚，寫入時只留後台真的有的，並在結果裡警告哪些被拿掉了。\nlet serverIds = null;          // null = 問不到，那就照原樣送、讓後台自己報錯\ntry {\n  const res = await http({ method: 'GET', url: base + '/serverList?page=1&limit=500',\n                           headers: H, returnFullResponse: true, json: false });\n  const j = asJson(res);\n  if (j && Array.isArray(j.data)) serverIds = new Set(j.data.map(x => Number(x.server_id)));\n} catch (e) { /* 問不到就算了 */ }\n\n// 只留後台有的區服。回 { list, dropped }\nconst trimCross = (cross) => {\n  if (!serverIds) return { list: cross || [], dropped: [] };\n  const list = [], dropped = [];\n  (cross || []).forEach(g => {\n    const arr = Array.isArray(g) ? g : [g];\n    const kept = arr.filter(id => serverIds.has(Number(id)));\n    arr.forEach(id => { if (!serverIds.has(Number(id))) dropped.push(Number(id)); });\n    if (kept.length) list.push(kept);\n  });\n  return { list, dropped };\n};\nconst rangeText = (ids) => {          // [2,3,4,9] → \"2-4、9\"，訊息才不會爆長\n  const a = [...new Set(ids)].sort((x, y) => x - y); const out = [];\n  for (let i = 0; i < a.length;) {\n    let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++;\n    out.push(j > i ? `${a[i]}-${a[j]}` : `${a[i]}`); i = j + 1;\n  }\n  return out.join('、');\n};\n\nconst out = acts.map(a => ({ _id: a._id, state: '', msg: '', warn: '', orig: { start_at: a.start_at, end_at: a.end_at }, act: null }));\nconst byId = new Map(out.map(r => [String(r._id), r]));\n\n// ---- 先回查：重複 ID 匯入不覆蓋也不報錯（坑 2），所以已存在的一律跳過 ----\n// 一次抓一大頁回來自己比對，比一筆一支 API 省掉幾十個來回（走公網隧道時差很多）\nconst listMany = async () => {\n  const res = await http({ method: 'GET', url: `${base}/activityList?page=1&limit=500`,\n                           headers: H, returnFullResponse: true, json: false });\n  const j = asJson(res);\n  if (!j) throw new Error('後台回的不是 JSON（session 可能過期）');\n  const m = new Map();\n  (j.data || []).forEach(x => m.set(String(x._id), x));\n  return m;\n};\n\nconst toImport = [];\ntry {\n  const have = await listMany();\n  for (const a of acts) {\n    const r = byId.get(String(a._id));\n    const found = have.get(String(a._id));\n    if (found) { r.state = 'skipped'; r.msg = '後台已經有這個 ID，沒有動它'; r.act = found; }\n    else toImport.push(a);\n  }\n} catch (e) {\n  for (const a of acts) {                 // 整批查不到就一筆一筆退回去查\n    const r = byId.get(String(a._id));\n    try {\n      const found = await listOne(a._id);\n      if (found) { r.state = 'skipped'; r.msg = '後台已經有這個 ID，沒有動它'; r.act = found; }\n      else toImport.push(a);\n    } catch (e2) { r.state = 'failed'; r.msg = '回查失敗：' + e2.message; }\n  }\n}\nawait report({ event: { stage: 'check', ok: true, msg: `回查完成：要匯入 ${toImport.length} 筆、已存在 ${out.filter(r => r.state === 'skipped').length} 筆` } });\n\n// 只測連線：登入通了、回查也讀得到資料，就到此為止，什麼都不寫\nif (options.dry_run) {\n  toImport.forEach(a => {\n    const r = byId.get(String(a._id));\n    r.state = 'ready'; r.msg = '後台沒有這個 ID，可以匯入（這次沒有真的匯入）';\n  });\n  const dryResult = {\n    acts: out.map(r => ({ _id: r._id, state: r.state, msg: r.msg, warn: r.warn || '' })),\n    summary: { total: out.length, ready: toImport.length, skipped: out.filter(r => r.state === 'skipped').length,\n               failed: out.filter(r => r.state === 'failed').length, dry_run: true },\n  };\n  await report({ status: 'done', result: dryResult,\n                 event: { stage: 'done', ok: true, msg: '只測連線：登入成功、回查正常，沒有寫入任何東西' } });\n  return [{ json: { ok: true, job_id: jobId, callback, callback_token: token, result: dryResult, need_verify: false } }];\n}\n\n// ---- 匯入 ----\n// 後台的「導入」(/activityProp) 走 multipart 上傳檔案，但 n8n 的 httpRequest 不支援 multipart\n// （手工組 Buffer 會被它處理掉，後台收不到 file 欄位、照坑 7 panic 完還回 200，看起來像成功其實什麼都沒寫）。\n// 所以改走兩支純 form 的 API：/activityAdd 建框架 → /actContentSet 逐筆寫內容。\n// 附帶好處：/actContentSet 會檢查 cross_server 的 server_id 存不存在（匯入那條路不檢查，坑 8），\n// 區服沒開好會當場報錯，不會留下玩家看不到的活動。\nconst to2D = a => (a || []).map(g => (Array.isArray(g) ? g : [g]).join(',')).join('|');\nconst to1D = a => (a || []).join(',');\n// n8n 的 Code 節點沙箱沒有 URLSearchParams（也沒有 fetch 那一類的 Web API），自己編。\n// x-www-form-urlencoded 的空格慣例是 +，encodeURIComponent 會編成 %20，換回來比較保險。\nconst formEncode = obj => Object.keys(obj)\n  .map(k => encodeURIComponent(k) + '=' + encodeURIComponent(obj[k] == null ? '' : String(obj[k])).replace(/%20/g, '+'))\n  .join('&');\n\nconst postForm = async (path, fields) => {\n  const res = await http({\n    method: 'POST', url: base + path,\n    body: formEncode(fields),\n    headers: Object.assign({}, H, { 'Content-Type': 'application/x-www-form-urlencoded' }),\n    returnFullResponse: true, json: false,\n  });\n  const j = asJson(res);\n  if (!j) throw new Error('後台回的不是 JSON（session 可能過期）');\n  return j;\n};\n\nif (toImport.length) {\n let done = 0;\n const total = toImport.length;\n try {\n  for (const a of toImport) {\n    const r = byId.get(String(a._id));\n    try {\n      // 1) 先建活動框架（status 先給 0，內容都寫好、回查過了才上線）\n      const j = await postForm('/activityAdd', {\n        _id: String(a._id), format_start: fmt(a.start_at), format_end: fmt(a.end_at),\n        status: '0', long: String(a.long || 0), remark: String(a.remark || ''),\n      });\n      if (Number(j.code) !== 0) { r.state = 'failed'; r.msg = '建立活動失敗：' + (j.msg || JSON.stringify(j)); continue; }\n\n      // 2) 一筆一筆寫內容。op=edit 是「同 type 先刪再寫」，重跑不會撞「重复添加同一个活动类型」\n      let bad = '';\n      const droppedAll = [];\n      for (const f of (a.act_func || [])) {\n        const cut = trimCross(f.cross_server);\n        cut.dropped.forEach(id => droppedAll.push(id));\n        if (!cut.list.length) {\n          bad = `type ${f.type} 的跨服分組（${to2D(f.cross_server)}）在後台一個區服都沒有，這筆內容寫了也沒有人看得到`;\n          break;\n        }\n        const jc = await postForm('/actContentSet', {\n          union_id: String(a._id), type: String(f.type || 0), func_id: String(f.func_id || 0),\n          act_param: to1D(f.act_param), act_banner: to1D(f.act_banner),\n          rank_type: to2D(f.rank_type), cross_server: to2D(cut.list),\n          cross_scope: String(f.cross_scope || 0), award_group: String(f.award_group || 0),\n          op: 'edit',\n        });\n        if (Number(jc.code) !== 0) {\n          const msg = String(jc.msg || JSON.stringify(jc));\n          bad = `type ${f.type} 的內容沒寫進去：${msg}`;\n          // 這個錯最常見：活動的跨服分組寫了後台不存在的 server_id\n          if (/服务器|服務器/.test(msg)) {\n            bad += `（跨服分組 ${to2D(f.cross_server)} 裡有後台沒有的區服。本地／測試機通常只開 1 個區服，`\n                 + `要嘛把活動的跨服分組改成現有區服，要嘛先到後台把區服建起來）`;\n          }\n          break;\n        }\n      }\n      if (bad) { r.state = 'failed'; r.msg = bad; continue; }\n\n      // 3) 回查：後台說成功不算數，讀得到、筆數也對才算\n      const found = await listOne(a._id);\n      if (!found) { r.state = 'failed'; r.msg = '建完回查不到這筆'; continue; }\n      const want = (a.act_func || []).length, got = (found.act_func || []).length;\n      if (want !== got) { r.state = 'failed'; r.msg = `內容筆數對不上：送了 ${want} 筆、後台是 ${got} 筆`; continue; }\n      r.state = 'imported'; r.msg = `匯入成功，內容 ${got} 筆`; r.act = found;\n      if (droppedAll.length) {\n        r.warn = `跨服分組裡的區服 ${rangeText(droppedAll)} 後台沒有，已經略過，只設定了後台有的那些。`\n               + `要讓這些區服也吃到活動，先去後台把區服建起來再送一次。`;\n      }\n    } catch (e) {\n      r.state = 'failed'; r.msg = '匯入失敗：' + e.message;\n    }\n    // 每 5 筆回報一次：進度條會動，中途掛掉也知道跑到第幾筆\n    if (++done % 5 === 0 || done === total) {\n      await report({ event: { stage: 'import', ok: true, pct: 40 + Math.round(25 * done / total),\n                              msg: `匯入中 ${done}/${total} 筆（成功 ${out.filter(r => r.state === 'imported').length}、失敗 ${out.filter(r => r.state === 'failed').length}）` } });\n    }\n  }\n } catch (e) {\n  // 迴圈外層炸了（沙箱限制、逾時被砍…）。先把已知結果寫回去，不要讓送出頁停在半路\n  const partial = { acts: out.map(r => ({ _id: r._id, state: r.state || 'failed', msg: r.msg || '還沒輪到就中斷了', warn: r.warn || '' })),\n                    summary: { total: out.length, imported: out.filter(r => r.state === 'imported').length,\n                               failed: out.filter(r => r.state !== 'imported' && r.state !== 'skipped').length } };\n  await report({ status: 'failed', result: partial,\n                 event: { stage: 'import', ok: false, msg: `匯入到第 ${done}/${total} 筆時中斷：${e.message}` } });\n  return [{ json: { ok: false, job_id: jobId, error: e.message, need_verify: false, result: partial } }];\n }\n await report({ event: { stage: 'import', ok: true, msg: `匯入完成：成功 ${out.filter(r => r.state === 'imported').length} 筆、失敗 ${out.filter(r => r.state === 'failed').length} 筆` } });\n}\n\n// ---- 上線：五欄一起帶，少帶會被清掉（坑 3）。只動這次自己匯入的，跳過的不碰 ----\nif (options.online !== false) {\n  for (const r of out) {\n    if (r.state !== 'imported') continue;\n    const cur = r.act || {};\n    const form = formEncode({\n      _id: String(r._id), format_start: fmt(cur.start_at), format_end: fmt(cur.end_at),\n      status: '1', long: String(cur.long || 0), remark: String(cur.remark || ''),\n    });\n    try {\n      const res = await http({\n        method: 'POST', url: base + '/activityEdit', body: form,\n        headers: Object.assign({}, H, { 'Content-Type': 'application/x-www-form-urlencoded' }),\n        returnFullResponse: true, json: false,\n      });\n      const j = asJson(res);\n      if (!j || Number(j.code) !== 0) { r.state = 'failed'; r.msg = '上線失敗：' + (j ? (j.msg || JSON.stringify(j)) : '回的不是 JSON'); continue; }\n      r.state = 'online'; r.msg = '已上線';\n    } catch (e) { r.state = 'failed'; r.msg = '上線失敗：' + e.message; }\n  }\n  await report({ event: { stage: 'online', ok: true, msg: `上線 ${out.filter(r => r.state === 'online').length} 筆` } });\n}\n\n// ---- 要不要驗證 ----\nconst online = out.filter(r => r.state === 'online');\n// 有些 n8n 擋 Code 節點讀環境變數（N8N_BLOCK_ENV_ACCESS_IN_NODE=true），\n// 這裡沒包 try/catch 的話會在這行直接拋錯，後面的回報全部發不出去、送出頁就永遠停在 65%。\nlet script = '';\ntry { script = $env.ACT_VERIFY_SCRIPT || ''; } catch (e) { script = ''; }\nlet need = !!options.verify && t.allow_verify && !t.is_prod && online.length > 0;\n// 「不含驗證」版的 workflow（n8n 停用 Execute Command 節點時用）會在最前面定義 FORCE_NO_VERIFY\nif (need && typeof FORCE_NO_VERIFY !== 'undefined' && FORCE_NO_VERIFY) {\n  need = false;\n  await report({ event: { stage: 'verify', ok: false, msg: '這個 workflow 不含驗證步驟（n8n 沒有 Execute Command 節點），跳過' } });\n}\nif (need && !script) {\n  need = false;\n  await report({ event: { stage: 'verify', ok: false, msg: '這台 n8n 沒設 ACT_VERIFY_SCRIPT，跳過驗證' } });\n}\nconst summary = {\n  total: out.length,\n  imported: out.filter(r => r.state === 'imported').length,\n  online: online.length,\n  skipped: out.filter(r => r.state === 'skipped').length,\n  failed: out.filter(r => r.state === 'failed').length,\n};\nconst result = { acts: out.map(r => ({ _id: r._id, state: r.state, msg: r.msg, warn: r.warn || '' })), summary };\nawait report({ status: need ? 'running' : 'done', result, event: { stage: need ? 'verify' : 'done', ok: true, msg: need ? `交給 Claude 驗證 ${online.length} 筆` : '跑完了' } });\n\n// 帳密也一起給：驗證中途 cookie 過期的話，還原時間這步不能因為登不進去而失敗。\n// 這份 job 會被 run-activity-verify.sh 寫成 600 權限的檔，只在 n8n 這台上。\nconst verifyJob = need ? {\n  job_id: jobId, base_url: base, cookie, account: t.account || '', password: t.password || '',\n  tunnel_token: t.tunnel_token || '', gateway_url: t.gateway_url || '',\n  game: t.game || {}, callback, callback_token: token,\n  acts: online.map(r => ({\n    _id: r._id, start_at: r.orig.start_at, end_at: r.orig.end_at,\n    format_start: fmt(r.orig.start_at), format_end: fmt(r.orig.end_at),\n    types: ((r.act || {}).act_func || []).map(f => f.type),\n    long: (r.act || {}).long || 0, remark: (r.act || {}).remark || '',\n  })),\n} : null;\n\nreturn [{\n  json: {\n    ok: true, job_id: jobId, callback, callback_token: token, result,\n    need_verify: need, verify_script: script,\n    verify_b64: need ? Buffer.from(JSON.stringify(verifyJob), 'utf8').toString('base64') : '',\n  },\n}];\n"
+      },
+      "id": "b1a0e6d2-0002-4a00-9000-000000000002",
+      "name": "匯入與上線",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        40,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "command": "={{ $json.need_verify ? ('echo ' + $json.verify_b64 + ' | base64 -d | bash ' + $json.verify_script + ' -') : 'true' }}",
+        "executeOnce": true
+      },
+      "id": "b1a0e6d2-0003-4a00-9000-000000000003",
+      "name": "驗證（叫起 Claude）",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        280,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const WF_VERSION = '0911-1746';\n// Code 節點「收尾」：把驗證腳本的結果併回每一筆活動，回寫表單，收掉這個 job。\n// 走「不驗證」那條線時也會經過這裡（Execute Command 沒跑，$json 就沒有 stdout）。\nconst http = this.helpers.httpRequest.bind(this);\nconst flow = $('匯入與上線').first().json;\nconst cmd = $json || {};\nconst callback = flow.callback;\nconst token = flow.callback_token;\n\nconst report = async (patch) => {\n  if (!callback) return;\n  try { await http({ method: 'POST', url: callback, headers: { 'X-Job-Token': token }, body: patch, json: true }); }\n  catch (e) { /* ignore */ }\n};\n\nconst result = flow.result || { acts: [], summary: {} };\nif (!flow.need_verify) {\n  await report({ status: flow.ok === false ? 'failed' : 'done', result });\n  return [{ json: { job_id: flow.job_id, status: 'done' } }];\n}\n\n// 驗證腳本約定：log 走 stderr，最後一行 stdout 是結果 JSON\nlet verify = null, parseErr = '';\nconst lines = String(cmd.stdout || '').split('\\n').map(s => s.trim()).filter(Boolean);\nfor (let i = lines.length - 1; i >= 0 && !verify; i--) {\n  if (lines[i][0] !== '{') continue;\n  try { verify = JSON.parse(lines[i]); } catch (e) { parseErr = e.message; }\n}\nif (!verify) {\n  await report({\n    status: 'done', result,\n    event: { stage: 'verify', ok: false, msg: `驗證沒有給出結果（exit ${cmd.exitCode}）：${parseErr || String(cmd.stderr || '').slice(-300) || '沒有輸出'}` },\n  });\n  return [{ json: { job_id: flow.job_id, status: 'done', verify: false } }];\n}\n\nconst vacts = verify.acts || [];\nconst acts = (result.acts || []).map(a => {\n  const v = vacts.find(x => String(x._id) === String(a._id));\n  if (!v) return a;\n  return Object.assign({}, a, {\n    state: v.ok ? 'verified' : a.state,      // 沒過不代表沒上線，狀態就留在 online\n    msg: v.ok ? a.msg + '，驗證通過' : a.msg + '，驗證沒過',\n    verify: v,\n  });\n});\nconst bad = vacts.filter(v => v.time_restored === false);\nconst summary = Object.assign({}, result.summary, {\n  verified: vacts.filter(v => v.ok).length,\n  verify_failed: vacts.filter(v => !v.ok).length,\n  not_restored: bad.length,\n});\nawait report({\n  status: bad.length ? 'failed' : 'done',\n  result: { acts, summary },\n  event: {\n    stage: 'verify', ok: !bad.length,\n    msg: bad.length\n      ? `有 ${bad.length} 筆活動的時間沒改回去，要手動處理`\n      : `驗證完成：過 ${summary.verified} 筆、沒過 ${summary.verify_failed} 筆，時間都改回去了`,\n  },\n});\nreturn [{ json: { job_id: flow.job_id, status: bad.length ? 'failed' : 'done' } }];\n"
+      },
+      "id": "b1a0e6d2-0004-4a00-9000-000000000004",
+      "name": "收尾",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "收到表單送出": {
+      "main": [
+        [
+          {
+            "node": "匯入與上線",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "匯入與上線": {
+      "main": [
+        [
+          {
+            "node": "驗證（叫起 Claude）",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "驗證（叫起 Claude）": {
+      "main": [
+        [
+          {
+            "node": "收尾",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

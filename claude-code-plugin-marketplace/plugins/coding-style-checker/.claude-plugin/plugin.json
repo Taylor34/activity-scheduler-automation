@@ -1,0 +1,21 @@
+{
+  "name": "coding-style-checker",
+  "description": "Unity C# Coding Style：寫 .cs 時自動套用團隊規範。session 開始時（專案有 .cs 才觸發）提醒先載入規範技能；每次 Edit／Write .cs 後由 hook 做機械式檢查，違規直接回給 Claude 修正；另有 /check-style 手動全面檢查。",
+  "version": "1.1.0",
+  "author": {
+    "name": "Team"
+  },
+  "license": "MIT",
+  "keywords": [
+    "coding-style",
+    "csharp",
+    "unity",
+    "linter",
+    "code-review",
+    "hooks"
+  ],
+  "skills": [
+    "./skills"
+  ],
+  "hooks": "./hooks/hooks.json"
+}

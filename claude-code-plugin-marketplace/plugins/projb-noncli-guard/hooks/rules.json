@@ -1,0 +1,91 @@
+{
+  "說明": [
+    "projb-noncli-guard 的可調整清單：非 CLI 來源（Telegram bot、claude -p、SDK 程式、排程…）能做的事。",
+    "要放寬或收緊限制，由程式人員改這個檔、升 plugin 版本號（plugin.json 與 marketplace.json）後推送。",
+    "路徑可以用 ~（家目錄）與 {project}（session 所在的 git 倉庫根目錄）。",
+    "Bash 可用的一般指令（ls、git、docker ps…）與它們各自的限制寫在 projb_noncli_guard.py，不在這裡。"
+  ],
+
+  "read_dirs": [
+    "~/.claude/plugins/cache",
+    "~/.claude/plugins/marketplaces",
+    "~/.claude/skills",
+    "~/.claude/plans",
+    "~/.claude/todos"
+  ],
+  "write_dirs": [
+    "~/.claude/plans",
+    "~/.claude/todos"
+  ],
+
+  "secret_paths": [
+    "/opt/data/prod-stack/.env",
+    "/data/prod-stack/.env",
+    "/opt/data/pay-keys",
+    "/data/pay-keys",
+    "~/.ssh",
+    "~/.config/gitlab-token",
+    "~/.team-telegram-bridge/.env",
+    "~/.claude/.credentials.json"
+  ],
+
+  "script_dirs": [
+    "{project}/devenv/scripts",
+    "/opt/data/prod-stack",
+    "/data/prod-stack",
+    "/usr/local/lib/projb-deploy",
+    "~/.team-telegram-bridge/ctl"
+  ],
+
+  "scripts": [
+    {
+      "file": "projb-deploy.sh",
+      "command": "projb-deploy",
+      "first_arg": ["status", "deploy", "rollback", "help", "-h", "--help"]
+    },
+    {
+      "file": "status-stack.sh",
+      "path_args": {"--stack-dir": ["/opt/data/prod-stack", "/data/prod-stack"]}
+    },
+    {"file": "stop-stack.sh"},
+    {"file": "deploy.sh"},
+    {
+      "file": "backup-db.sh",
+      "path_args": {"--env-file": ["/opt/data/prod-stack/.env", "/data/prod-stack/.env"]}
+    },
+    {"file": "fresh-redeploy.sh", "first_arg": ["check"]},
+    {"file": "redeploy-from-csvdata.sh"},
+    {"file": "sync-data-from-csvdata.sh"},
+    {"file": "bot-ctl.sh", "exact_args": ["status"]}
+  ],
+
+  "guarded_flags": ["--env-file", "--stack-dir"],
+
+  "protected_files": [
+    "*.sh",
+    "*.bash",
+    "docker-compose*.yml",
+    "docker-compose*.yaml",
+    "compose.yml",
+    "compose.yaml",
+    "compose.*.yml",
+    "compose.*.yaml",
+    "makefile",
+    "Makefile",
+    "GNUmakefile",
+    "*.mk",
+    "Dockerfile",
+    "Dockerfile.*",
+    "*.dockerfile",
+    ".gitlab-ci.yml",
+    "gen_csv_struct.py",
+    ".gitmodules"
+  ],
+
+  "protected_dir_names": ["projb-noncli-guard", "projb-bundle", ".git"],
+
+  "protected_branches": ["main"],
+
+  "mcp_allow": ["protobuftester"],
+  "exec_like_mcp": "(exec|eval|run|shell|bash|command|script|terminal)"
+}

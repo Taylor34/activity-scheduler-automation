@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="telegram-bridge 升級流程潛規則與改善計畫">
+    <title>telegram-bridge 改善計畫</title>
+    <style>
+        /* === Base === */
+        body {
+            background: #1a202c;
+            color: #e2e8f0;
+            font-family: 'Microsoft JhengHei', 'Segoe UI', sans-serif;
+            line-height: 1.8;
+            margin: 0;
+            padding: 40px;
+            max-width: 960px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* === Headings === */
+        h1 {
+            color: #63b3ed;
+            border-bottom: 2px solid #4a5568;
+            padding-bottom: 10px;
+            margin-top: 0;
+            font-size: 1.8em;
+        }
+
+        h2 {
+            color: #90cdf4;
+            border-bottom: 1px solid #4a5568;
+            padding-bottom: 8px;
+            margin-top: 30px;
+            font-size: 1.4em;
+        }
+
+        h3 {
+            color: #bee3f8;
+            margin-top: 24px;
+            font-size: 1.15em;
+        }
+
+        /* === Paragraph & Links === */
+        p {
+            margin: 12px 0;
+        }
+
+        a {
+            color: #63b3ed;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        /* === Code Block === */
+        .code-block {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 15px 0;
+        }
+
+        .code-block pre {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.85em;
+            line-height: 1.5;
+            margin: 0;
+            white-space: pre;
+        }
+
+        /* --- Syntax Highlighting --- */
+        .code-block .comment {
+            color: #6a9955;
+        }
+
+        .code-block .keyword {
+            color: #569cd6;
+        }
+
+        .code-block .string {
+            color: #ce9178;
+        }
+
+        .code-block .type {
+            color: #4ec9b0;
+        }
+
+        .code-block .file-path {
+            color: #9cdcfe;
+            font-size: 0.8em;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        /* === Inline Code === */
+        code {
+            background: #2d3748;
+            color: #48bb78;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        /* === Table === */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        th {
+            background: #2d3748;
+            color: #63b3ed;
+            padding: 12px 15px;
+            text-align: left;
+            border: 1px solid #4a5568;
+            font-weight: bold;
+        }
+
+        td {
+            padding: 10px 15px;
+            border: 1px solid #4a5568;
+        }
+
+        tr:nth-child(even) {
+            background: #2d374822;
+        }
+
+        /* === Note / Warning Block === */
+        .note {
+            background: #2a4365;
+            border-left: 4px solid #63b3ed;
+            padding: 15px 20px;
+            border-radius: 0 8px 8px 0;
+            margin: 15px 0;
+        }
+
+        .note::before {
+            content: "NOTE";
+            display: block;
+            font-weight: bold;
+            color: #63b3ed;
+            margin-bottom: 6px;
+        }
+
+        .warning {
+            background: #744210;
+            border-left: 4px solid #ecc94b;
+            padding: 15px 20px;
+            border-radius: 0 8px 8px 0;
+            margin: 15px 0;
+        }
+
+        .warning::before {
+            content: "WARNING";
+            display: block;
+            font-weight: bold;
+            color: #ecc94b;
+            margin-bottom: 6px;
+        }
+
+        /* === List === */
+        ul, ol {
+            padding-left: 24px;
+            margin: 10px 0;
+        }
+
+        li {
+            margin: 6px 0;
+        }
+
+        /* === Table of Contents (TOC) === */
+        .toc {
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 8px;
+            padding: 20px 25px;
+            margin: 20px 0 30px 0;
+        }
+
+        .toc-title {
+            color: #63b3ed;
+            font-size: 1.1em;
+            font-weight: bold;
+            margin: 0 0 12px 0;
+        }
+
+        .toc ul {
+            list-style: none;
+            padding-left: 0;
+            margin: 0;
+        }
+
+        .toc li {
+            margin: 6px 0;
+            padding-left: 16px;
+            position: relative;
+        }
+
+        .toc li::before {
+            content: "›";
+            position: absolute;
+            left: 0;
+            color: #4a5568;
+        }
+
+        .toc a {
+            color: #90cdf4;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .toc a:hover {
+            color: #63b3ed;
+            text-decoration: underline;
+        }
+
+        /* === Horizontal Rule === */
+        hr {
+            border: none;
+            border-top: 1px solid #4a5568;
+            margin: 30px 0;
+        }
+
+        /* === Footer === */
+        .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #4a5568;
+            color: #718096;
+            font-size: 0.85em;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>telegram-bridge 改善計畫</h1>
+
+    <p><strong>版本：</strong>v0.1（提案） ｜ <strong>日期：</strong>2026-10-05 ｜ <strong>作者：</strong>Claude（test-host 共用帳號 team-bot 的 session）</p>
+    <p><strong>對象：</strong>telegram-bridge plugin（team_marketplace）與 bot fork（<code>team/claude-code-telegram</code>）的維護者 ｜ <strong>現行版本：</strong>plugin 1.3.0／bot <code>team-1.8.0.2</code></p>
+
+    <nav class="toc">
+        <div class="toc-title">目錄</div>
+        <ul>
+            <li><a href="#summary">1. 摘要</a></li>
+            <li><a href="#incident">2. 起因：2026-10-05 一次升級的實際經過</a></li>
+            <li><a href="#rules">3. 現行的「潛規則」盤點</a></li>
+            <li><a href="#root-cause">4. 根本原因</a></li>
+            <li><a href="#goals">5. 改善目標</a></li>
+            <li><a href="#items">6. 改善項目</a></li>
+            <li><a href="#roadmap">7. 分階段時程</a></li>
+            <li><a href="#acceptance">8. 驗收情境</a></li>
+            <li><a href="#decisions">9. 待決事項</a></li>
+        </ul>
+    </nav>
+
+    <hr>
+
+    <h2 id="summary">1. 摘要</h2>
+
+    <p>telegram-bridge 包成 plugin，原意是「<strong>隔離＋一鍵安裝</strong>」。但實際上 plugin 只是一層殼，真正的 bot 是一個在 plugin 之外長駐的系統服務。升級要靠 SessionStart hook 間接觸發，使用者必須知道一連串沒寫在明處的規則，才能讓 bot 真正跟上 plugin 版本。</p>
+
+    <p>本計畫提出 6 個改善項目，分三個階段：</p>
+    <ul>
+        <li><strong>第 1 階段（立即）</strong>：修掉 token 寫進 log 的資安問題，並讓版本落差看得見。</li>
+        <li><strong>第 2 階段（短期）</strong>：改成由 bot 自己檢查版本、由管理者在 Telegram 明確觸發升級，等手上的請求做完才重啟；管理腳本只留一份。</li>
+        <li><strong>第 3 階段（中期）</strong>：版本號只在一處定義，由 CI 同步；再評估 bot 是否改用系統服務的方式佈署。</li>
+    </ul>
+
+    <h2 id="incident">2. 起因：2026-10-05 一次升級的實際經過</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>時間點</th>
+                <th>發生什麼事</th>
+                <th>暴露的問題</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>1</td>
+                <td>Telegram 進來的 session 回報「環境資訊不對」：它讀不到 <code>~/.claude/CLAUDE.md</code> 裡「本機是測試機」的標記</td>
+                <td>bot 寫死 <code>setting_sources=["project"]</code>。bot session 和終端機 session 讀的設定不同，使用者完全看不出來</td>
+            </tr>
+            <tr>
+                <td>2</td>
+                <td>維護者修好 fork（<code>team-1.8.0.2</code>）並推出 plugin 1.3.0。使用者執行 <code>/plugin</code> 更新、跑了兩次 <code>/reload-plugins</code></td>
+                <td>plugin 已是 1.3.0，bot <strong>仍是 <code>team-1.8.0.1</code></strong>。<code>/reload-plugins</code> 不會觸發 SessionStart</td>
+            </tr>
+            <tr>
+                <td>3</td>
+                <td>人工比對 <code>~/.team-telegram-bridge/installed.json</code> 和 plugin cache 裡的 <code>BOT_REF</code>，才發現兩者不一致</td>
+                <td>沒有任何主動提示</td>
+            </tr>
+            <tr>
+                <td>4</td>
+                <td>要手動升級時，必須知道要執行 plugin cache <code>1.3.0/scripts/bot-ctl.sh</code>，不能執行 <code>~/.team-telegram-bridge/ctl/bot-ctl.sh</code>（尚未同步，仍是舊版）</td>
+                <td>管理腳本有兩份，該用哪一份是隱性知識</td>
+            </tr>
+            <tr>
+                <td>5</td>
+                <td>執行 <code>install</code>，bot 停機約 4 秒後重啟成功</td>
+                <td>重啟前沒有通知 Telegram 上的使用者</td>
+            </tr>
+            <tr>
+                <td>6</td>
+                <td>直接 <code>tail</code> log 排查時，<strong>bot token 以明文出現在對話紀錄中</strong></td>
+                <td>log 檔記錄了 Telegram API 的完整請求網址，而且權限是 0644</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2 id="rules">3. 現行的「潛規則」盤點</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>潛規則（使用者必須自己知道）</th>
+                <th>不知道的後果</th>
+                <th>對應改善項目</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>R1</td>
+                <td>更新 plugin 不等於更新 bot。bot 本體在 <code>~/.team-telegram-bridge/app</code>，要另外升級</td>
+                <td>以為更新好了，其實 bot 還是舊版</td>
+                <td>I2、I3</td>
+            </tr>
+            <tr>
+                <td>R2</td>
+                <td>只有「在終端機新開的 Claude Code session」會觸發升級；<code>/reload-plugins</code> 不算，bot 叫出的 session 也不算（<code>under_bot</code> 刻意跳過）</td>
+                <td>只用 Telegram 的人永遠等不到升級</td>
+                <td>I3</td>
+            </tr>
+            <tr>
+                <td>R3</td>
+                <td>管理腳本有兩份：plugin cache 的新版，和 <code>ctl/</code> 裡延遲同步的副本（<code>sync_ctl</code> 只在 SessionStart 時跑）</td>
+                <td>執行到舊副本：它認定的 <code>BOT_REF</code> 是舊的，<code>status</code> 也會顯示「沒有落差」</td>
+                <td>I4</td>
+            </tr>
+            <tr>
+                <td>R4</td>
+                <td>在共用機上，任何人開終端機都可能讓 bot 在背景升級並重啟</td>
+                <td>別人正在 Telegram 上進行的對話會被中斷，而且沒有任何預告</td>
+                <td>I3</td>
+            </tr>
+            <tr>
+                <td>R5</td>
+                <td>要確認 bot 版本，得自己比對 <code>installed.json</code> 和 <code>BOT_REF</code></td>
+                <td>落差長期存在沒人發現</td>
+                <td>I2</td>
+            </tr>
+            <tr>
+                <td>R6</td>
+                <td>發版要手動對齊四處：fork 打 tag → <code>bot-ctl.sh</code> 的 <code>BOT_REF</code> → <code>constraints.txt</code> → marketplace 版號</td>
+                <td>漏掉一步就會停在中間狀態</td>
+                <td>I5</td>
+            </tr>
+            <tr>
+                <td>R7</td>
+                <td>bot session 的行為和終端機不同（讀哪幾層設定、MCP 每次呼叫要按允許、allow 規則被改成 ask），規則只寫在 fork 原始碼和 <code>SECURITY.md</code></td>
+                <td>遇到行為差異時，使用者以為是故障</td>
+                <td>I2、I6</td>
+            </tr>
+            <tr>
+                <td>R8</td>
+                <td>安裝與升級需要能用 SSH 讀取 GitLab 的 fork 倉庫</td>
+                <td>帳號沒權限時升級失敗，下個 session 才會再試</td>
+                <td>I6</td>
+            </tr>
+            <tr>
+                <td>R9</td>
+                <td>不能直接看 log 檔，要用 <code>bot-ctl.sh status</code>（有遮 token）</td>
+                <td>token 外洩到終端機、對話紀錄或其他工具</td>
+                <td>I1</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2 id="root-cause">4. 根本原因</h2>
+
+    <p>Claude Code plugin 能掛 hook 的時間點只有 session 層級（例如 SessionStart），<strong>沒有「安裝後」「更新後」的 hook</strong>。telegram-bridge 卻要管理一個<strong>長駐的系統服務</strong>，它有自己的狀態、版本、重啟時機和使用者。</p>
+
+    <div class="code-block">
+<pre>team_marketplace（plugin 1.3.0）── 只定義「要裝哪個版本」（BOT_REF）
+        │  SessionStart hook（只在終端機新 session 觸發）
+        ▼
+~/.team-telegram-bridge/
+  ├─ ctl/bot-ctl.sh       ← plugin 腳本的「延遲副本」
+  ├─ app/                 ← bot 本體（uv tool，從 GitLab fork 的 tag 安裝）
+  ├─ installed.json       ← 實際安裝的版本
+  └─ logs/bot.log         ← 0644，含明文 token
+        │  systemd user service（team-telegram-bridge）
+        ▼
+claude CLI（每則 Telegram 訊息叫一次；setting_sources 由 fork 決定）</pre>
+    </div>
+
+    <p>上圖每一個箭頭都是「非同步、看不見」的交接。第 3 節的潛規則都是在補這些交接的落差。也就是說，plugin 只做到「一鍵安裝」；「隔離」和「一鍵更新」實際上都沒有做到。</p>
+
+    <h2 id="goals">5. 改善目標</h2>
+
+    <ol>
+        <li><strong>看得見</strong>：plugin 與 bot 的版本落差、bot 的行為差異，都能在一個地方直接看到。</li>
+        <li><strong>可預期</strong>：升級什麼時候發生由管理者決定；重啟前會通知，並等手上的請求處理完。</li>
+        <li><strong>單一入口</strong>：管理 bot 只有一個指令，不用判斷該執行哪一份腳本。</li>
+        <li><strong>單一版本來源</strong>：發版只需改一處。</li>
+        <li><strong>不外洩</strong>：token 不會出現在任何 log 檔或對話裡。</li>
+    </ol>
+
+    <h2 id="items">6. 改善項目</h2>
+
+    <h3>I1（P0，資安）token 不寫進 log</h3>
+    <table>
+        <thead>
+            <tr><th>項目</th><th>內容</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>現況</td><td><code>src/main.py</code> 的 <code>setup_logging()</code> 把 root logger 設成 INFO，<code>httpx</code> 每次 polling 都會記下 <code>https://api.telegram.org/bot&lt;token&gt;/getUpdates</code>。<code>bot.log</code> 權限是 0644，同機任何帳號都能讀</td></tr>
+            <tr><td>改法</td><td>① fork 裡把 <code>logging.getLogger("httpx")</code> 和 <code>httpcore</code> 設成 WARNING，或加一個遮罩 token 的 logging filter（沿用 <code>show_log</code> 的正規式）；② <code>bot-ctl.sh</code> 建立 log 時用 <code>umask 077</code>，並把既有檔案改成 0600；③ 升級時用 <code>sed</code> 清除既有 log 裡的 token</td></tr>
+            <tr><td>改哪裡</td><td>fork：<code>src/main.py</code>；plugin：<code>scripts/bot-ctl.sh</code>（啟動、建 log 的地方）</td></tr>
+            <tr><td>後續</td><td>token 曾寫進 log 時，到 BotFather 換發新 token</td></tr>
+        </tbody>
+    </table>
+
+    <h3>I2（P1）版本落差與行為差異看得見</h3>
+    <table>
+        <thead>
+            <tr><th>項目</th><th>內容</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>現況</td><td><code>status</code> 顯示的「plugin 對應版本」，取決於執行的是哪一份腳本，可能是舊的</td></tr>
+            <tr><td>改法</td><td>① <code>status</code>／<code>doctor</code> 一律從 <code>~/.claude/plugins/installed_plugins.json</code> 找出現用 plugin 版本與 <code>BOT_REF</code>，和 <code>installed.json</code> 比對；有落差就印出 <code>[WARN]</code> 和要執行的指令；② bot 的 Telegram <code>/status</code> 指令也顯示同樣的資訊，並列出「這個 bot session 讀哪幾層設定、MCP 是否需要確認」</td></tr>
+            <tr><td>改哪裡</td><td>plugin：<code>bot-ctl.sh cmd_status / cmd_doctor</code>；fork：<code>/status</code> handler</td></tr>
+        </tbody>
+    </table>
+
+    <h3>I3（P1）升級改成由管理者明確觸發，並且安全重啟</h3>
+    <table>
+        <thead>
+            <tr><th>項目</th><th>內容</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>現況</td><td>升級只在「終端機新 session」時從背景觸發，時機無法預期，會打斷其他人，只用 Telegram 的人也等不到升級</td></tr>
+            <tr><td>改法</td><td>
+                <ol>
+                    <li>bot 啟動時和每天定期比對自己的版本與 plugin 要求的版本，有落差就私訊 <code>ALLOWED_USERS</code> 裡的管理者：「有新版 team-x.y.z，傳 /upgrade 升級」</li>
+                    <li>新增 Telegram 指令 <code>/upgrade</code>：由 bot 用 <code>systemd-run</code> 起一個獨立 unit 執行 <code>bot-ctl.sh install</code>（沿用現有寫法，避免把自己殺掉）</li>
+                    <li><strong>安全重啟</strong>：<code>install</code> 重啟前先送出「即將重啟」通知；bot 收到 SIGTERM 後停止接新訊息，等手上的 Claude 請求做完（設上限，例如 120 秒）才結束；重啟完成後回報新版本</li>
+                    <li>SessionStart hook 改成<strong>只提示、不自動升級</strong>（或改為可設定，預設只提示），提示內容是「在終端機執行 <code>bot-ctl.sh install</code>，或在 Telegram 傳 <code>/upgrade</code>」</li>
+                </ol>
+            </td></tr>
+            <tr><td>改哪裡</td><td>fork：版本檢查、<code>/upgrade</code>、SIGTERM 收尾；plugin：<code>hooks/session-start.sh</code>、<code>cmd_auto_upgrade</code>、<code>cmd_restart</code></td></tr>
+            <tr><td>注意</td><td><code>/upgrade</code> 只開放給管理者；升級來源只能是 plugin 定義的 <code>BOT_REF</code>，不接受 Telegram 傳進來的任意版本參數</td></tr>
+        </tbody>
+    </table>
+
+    <h3>I4（P1）管理腳本只留一份入口</h3>
+    <table>
+        <thead>
+            <tr><th>項目</th><th>內容</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>現況</td><td>plugin cache 和 <code>ctl/</code> 各有一份，<code>ctl/</code> 只在 SessionStart 時同步</td></tr>
+            <tr><td>改法</td><td><code>ctl/bot-ctl.sh</code> 改成很薄的 launcher：每次執行時從 <code>installed_plugins.json</code> 找出現用 plugin 的 <code>installPath</code>，再 <code>exec</code> 那份 <code>scripts/bot-ctl.sh</code>；找不到時（plugin 已移除）才退回內建的最後一份副本，並印出警告。另外建議裝一個 symlink 到 <code>~/.local/bin/telegram-bridge</code>，人和 Claude 都只用這個名稱</td></tr>
+            <tr><td>改哪裡</td><td>plugin：<code>sync_ctl</code>、新增 launcher</td></tr>
+        </tbody>
+    </table>
+
+    <h3>I5（P2）版本號只在一處定義</h3>
+    <table>
+        <thead>
+            <tr><th>項目</th><th>內容</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>現況</td><td>發版要手動改 fork tag、<code>BOT_REF</code>、<code>constraints.txt</code>、marketplace 版號</td></tr>
+            <tr><td>改法</td><td>fork 推出 <code>team-*</code> tag 時，由 GitLab CI 對 team_marketplace 開一個 MR，自動更新 <code>BOT_REF</code>、重新產生 <code>constraints.txt</code>、把 plugin 版號往上加，維護者只需要審 MR。或者至少提供一支 <code>release.sh &lt;tag&gt;</code> 一次改完四處</td></tr>
+            <tr><td>改哪裡</td><td>fork：<code>.gitlab-ci.yml</code>；team_marketplace：release 腳本</td></tr>
+        </tbody>
+    </table>
+
+    <h3>I6（P3）重新評估佈署形態與說明文件</h3>
+    <table>
+        <thead>
+            <tr><th>項目</th><th>內容</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>問題</td><td>bot 本質上是系統服務，plugin 的生命週期管不到它。I1～I5 是在現行架構下補強，長期仍可能有新的落差</td></tr>
+            <tr><td>選項</td><td>
+                <ul>
+                    <li><strong>A：維持 plugin</strong>，做完 I1～I5 就夠用（建議先走這條）</li>
+                    <li><strong>B：拆成兩部分</strong>：bot 改成獨立安裝包（例如 uv tool＋systemd，或容器），用自己的版本流程；plugin 只保留「查狀態、改設定」的 skill，不再負責安裝與升級</li>
+                </ul>
+            </td></tr>
+            <tr><td>文件</td><td>在 plugin 的 SKILL.md 和 README 加一節「bot session 與終端機 session 的差異」（讀哪幾層設定、MCP 確認、目錄邊界、需要 GitLab SSH 權限），把 R7、R8 從潛規則變成明文規定</td></tr>
+        </tbody>
+    </table>
+
+    <h2 id="roadmap">7. 分階段時程</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>階段</th>
+                <th>項目</th>
+                <th>預估工作量</th>
+                <th>完成後的效果</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>第 1 階段（本週）</td>
+                <td>I1、I2</td>
+                <td>0.5～1 天</td>
+                <td>token 不再外洩；版本落差一查就知道</td>
+            </tr>
+            <tr>
+                <td>第 2 階段（2 週內）</td>
+                <td>I3、I4、I6 文件部分</td>
+                <td>2～3 天（含測試）</td>
+                <td>升級由管理者在 Telegram 決定、可預期、不打斷對話；只剩一個管理入口；R1～R4、R7 消失</td>
+            </tr>
+            <tr>
+                <td>第 3 階段（1 個月內）</td>
+                <td>I5、I6 架構評估</td>
+                <td>1～2 天＋評估</td>
+                <td>發版只需改一處；決定長期佈署形態</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="note">
+        工作量是依現有程式碼結構（<code>bot-ctl.sh</code> 約 720 行、fork 已有 <code>systemd-run</code> 與 <code>under_bot</code> 的寫法可沿用）粗估，實際以維護者評估為準。
+    </div>
+
+    <h2 id="acceptance">8. 驗收情境</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>情境</th>
+                <th>預期結果</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>A1</td>
+                <td>bot 跑一天後，執行 <code>grep -E '[0-9]{6,}:[A-Za-z0-9_-]{30,}' bot.log</code></td>
+                <td>沒有任何結果；檔案權限為 0600</td>
+            </tr>
+            <tr>
+                <td>A2</td>
+                <td>plugin 更新後只跑 <code>/reload-plugins</code>，再執行 <code>telegram-bridge status</code></td>
+                <td>顯示 <code>[WARN]</code>「plugin 要求 X、已安裝 Y」，以及要執行的指令</td>
+            </tr>
+            <tr>
+                <td>A3</td>
+                <td>plugin 更新後完全不開終端機，只用 Telegram</td>
+                <td>bot 主動私訊管理者有新版；傳 <code>/upgrade</code> 後完成升級並回報新版本</td>
+            </tr>
+            <tr>
+                <td>A4</td>
+                <td>Claude 請求處理到一半時觸發升級</td>
+                <td>該請求正常完成並回覆後，bot 才重啟；重啟前後都有通知</td>
+            </tr>
+            <tr>
+                <td>A5</td>
+                <td>其他同仁在終端機開新的 Claude Code session</td>
+                <td>只顯示提示，bot <strong>不會</strong>自動重啟</td>
+            </tr>
+            <tr>
+                <td>A6</td>
+                <td>plugin 更新後，不開新 session，直接執行 <code>~/.team-telegram-bridge/ctl/bot-ctl.sh status</code></td>
+                <td>結果與 plugin cache 新版腳本一致（launcher 轉到現用版本）</td>
+            </tr>
+            <tr>
+                <td>A7</td>
+                <td>fork 推出新 <code>team-*</code> tag</td>
+                <td>team_marketplace 自動出現對應的 MR，四處版本一致</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2 id="decisions">9. 待決事項</h2>
+
+    <ul>
+        <li><strong>D1</strong>：是否立即到 BotFather 換新 token？（建議：做完 I1 後就換，順便驗證 I1 有效）</li>
+        <li><strong>D2</strong>：SessionStart hook 改成「只提示」之後，是否保留「無人使用時自動升級」的選項，例如 bot 閒置超過 N 分鐘才升級？</li>
+        <li><strong>D3</strong>：<code>/upgrade</code> 的權限要給全部 <code>ALLOWED_USERS</code>，還是另設 <code>ADMIN_USERS</code>？</li>
+        <li><strong>D4</strong>：I6 要走 A（維持 plugin）還是 B（bot 獨立安裝包）？建議做完第 2 階段後，依實際使用狀況再決定。</li>
+    </ul>
+
+    <div class="warning">
+        本文件含 test-host 主機的路徑與服務名稱，但不含任何 token 或金鑰。轉傳時請勿附上 <code>bot.log</code> 原始檔。
+    </div>
+
+    <div class="footer">
+        <p>Example Studio &copy; 2026 — 本文件由 AI 協助產出</p>
+    </div>
+
+</body>
+</html>

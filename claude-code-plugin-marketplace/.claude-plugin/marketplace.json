@@ -1,0 +1,242 @@
+{
+  "name": "team-marketplace",
+  "owner": {
+    "name": "Team"
+  },
+  "metadata": {
+    "description": "團隊共用的 Claude Code 插件集合",
+    "version": "1.0.0",
+    "pluginRoot": "./plugins"
+  },
+  "plugins": [
+    {
+      "name": "team-common-bundle",
+      "source": "./plugins/team-common-bundle",
+      "description": "[共用一鍵安裝] 裝這一個，就會自動裝好 Team 共用的 plugin：asana-tools、doc-format-tools、python-mcp、coding-style-checker、bluestacks-tools。建議裝全域（user scope）。本身沒有任何功能，只負責帶入相依。",
+      "version": "1.0.0",
+      "author": {
+        "name": "Team"
+      },
+      "category": "development",
+      "tags": [
+        "team",
+        "common",
+        "bundle",
+        "one-click",
+        "setup"
+      ]
+    },
+    {
+      "name": "proja-bundle",
+      "source": "./plugins/proja-bundle",
+      "description": "[proja 專案一鍵安裝] 裝這一個，就會自動裝好 proja 專用的 plugin：protobuftester-mcp。在 proja 專案裡裝（project scope）；共用的 plugin 請另外裝 team-common-bundle。本身沒有任何功能，只負責帶入相依。",
+      "version": "1.0.0",
+      "author": {
+        "name": "Team"
+      },
+      "category": "development",
+      "tags": [
+        "proja",
+        "bundle",
+        "one-click",
+        "setup"
+      ]
+    },
+    {
+      "name": "projb-bundle",
+      "source": "./plugins/projb-bundle",
+      "description": "[projb 主機一鍵安裝] 裝這一個，就會自動裝好 PROJB 測試機專用的 plugin：projb-noncli-guard。在主機上裝全域（user scope），不要裝進 GameServer 專案（project scope 會把它帶給每個開專案的人，而且蓋不到其他來源的 session）。本身沒有任何功能，只負責帶入相依。",
+      "version": "1.1.0",
+      "author": {
+        "name": "Team"
+      },
+      "category": "development",
+      "tags": [
+        "projb",
+        "bundle",
+        "one-click",
+        "setup"
+      ]
+    },
+    {
+      "name": "projb-project-bundle",
+      "source": "./plugins/projb-project-bundle",
+      "description": "[projb 專案一鍵安裝] 裝這一個，就會自動裝好 projb 專案的測試流程：protobuftester-mcp（proto 測試，選 projb 的 proto 來源與 server）、projb-verify（照測試流程驗功能或活動）。在 projb 專案裡裝（project scope）；共用的 plugin 請另外裝 team-common-bundle。本身沒有任何功能，只負責帶入相依。",
+      "version": "1.0.0",
+      "author": {
+        "name": "Team"
+      },
+      "category": "development",
+      "tags": [
+        "projb",
+        "bundle",
+        "one-click",
+        "setup",
+        "test"
+      ]
+    },
+    {
+      "name": "projb-verify",
+      "source": "./plugins/projb-verify",
+      "description": "[projb 專用] projb 功能／活動驗證：照企劃維護的『測試流程』驗證遊戲的某個功能或某個上線活動。流程依功能分、一個功能一份 .md 放在 flows/（git 追蹤、要用才讀）。AI 認出要驗哪個，讀對應流程，照步驟用 protobuftester（送收封包、GM）或 verify-claude 容器（活動調時間→玩→收結算信→改回）執行，結果回在對話。活動每種玩法的說明也在 plugin 內（flows/activity/）。可用聊天修正流程：改完自動 commit、push，並套用到 projb 測試機的 verify-claude 容器（不用重包映像）。容器與 server 同一台，打 127.0.0.1。",
+      "version": "1.1.0",
+      "author": {
+        "name": "Team"
+      },
+      "category": "development",
+      "tags": [
+        "projb",
+        "verify",
+        "test",
+        "qa",
+        "game",
+        "activity",
+        "proto",
+        "flow"
+      ]
+    },
+    {
+      "name": "asana-tools",
+      "source": "./plugins/asana-tools",
+      "description": "Asana 任務處理工具集，提供 OAuth 安裝指令、任務分析、附件處理、工作流程自動化、任務驗證",
+      "version": "1.12.0",
+      "author": {
+        "name": "Team"
+      },
+      "category": "productivity",
+      "tags": [
+        "asana",
+        "task-management",
+        "workflow",
+        "automation"
+      ]
+    },
+    {
+      "name": "coding-style-checker",
+      "source": "./plugins/coding-style-checker",
+      "description": "Unity C# Coding Style：寫 .cs 時自動套用團隊規範。session 開始時（專案有 .cs 才觸發）提醒先載入規範技能；每次 Edit／Write .cs 後由 hook 做機械式檢查，違規直接回給 Claude 修正；另有 /check-style 手動全面檢查。",
+      "version": "1.1.0",
+      "author": {
+        "name": "Team"
+      },
+      "category": "development",
+      "tags": [
+        "unity",
+        "csharp",
+        "coding-style",
+        "linter",
+        "code-review"
+      ]
+    },
+    {
+      "name": "doc-format-tools",
+      "source": "./plugins/doc-format-tools",
+      "description": "文件輸出格式管理工具集，支援 HTML (dark mode) 與 Markdown 技術規格文件的標準化輸出",
+      "version": "1.0.1",
+      "author": {
+        "name": "Team"
+      },
+      "category": "documentation",
+      "tags": [
+        "document",
+        "html",
+        "markdown",
+        "export",
+        "format",
+        "template",
+        "dark-mode"
+      ]
+    },
+    {
+      "name": "python-mcp",
+      "source": "./plugins/python-mcp",
+      "description": "Python MCP Server - 提供 Python 程式碼執行、Excel/Word 文件處理、語法分析等功能。安裝即用、不用重開：首次啟動在背景自動安裝 uv 與環境，裝好工具自動出現。",
+      "version": "1.2.2",
+      "author": {
+        "name": "Team"
+      },
+      "category": "development",
+      "tags": [
+        "python",
+        "mcp",
+        "excel",
+        "word",
+        "code-execution",
+        "data-processing"
+      ]
+    },
+    {
+      "name": "protobuftester-mcp",
+      "source": "./plugins/protobuftester-mcp",
+      "description": "[proja 專用] ProtoBufTester MCP Server - 讓 AI 透過 MCP 對遊戲伺服器進行 ProtoBuf 網路測試與驗證：動態組裝/解析任意訊息、送收封包、GM 指令、多重並行 session、切換要連的 server、以及從 server 端 proto 來源 copy+build 更新協議定義。適合 server 功能開發後的驗證。uv 由 plugin 自帶（不動 PATH）、跨 Windows/WSL；首次用 /protobuftester-setup 安裝（會問你裝到哪、要連哪台 server，並 clone、暖快取，跑完不用重開）；需 GitLab 存取權。",
+      "version": "1.7.0",
+      "author": {
+        "name": "Team"
+      },
+      "category": "development",
+      "tags": [
+        "protobuf",
+        "mcp",
+        "game",
+        "network-testing",
+        "tcp",
+        "protobuftester"
+      ]
+    },
+    {
+      "name": "bluestacks-tools",
+      "source": "./plugins/bluestacks-tools",
+      "description": "BlueStacks 5 Android 模擬器自動化工具集，透過 ADB 進行 APK 安裝、app 啟動與 UI 自動化（截圖視覺點擊 + uiautomator 原生元件定位）。",
+      "version": "1.0.1",
+      "author": {
+        "name": "Team"
+      },
+      "category": "development",
+      "tags": [
+        "bluestacks",
+        "android",
+        "emulator",
+        "adb",
+        "automation",
+        "apk",
+        "ui-automation"
+      ]
+    },
+    {
+      "name": "telegram-bridge",
+      "source": "./plugins/telegram-bridge",
+      "description": "透過 Telegram 遠端操作這台機器上的 Claude Code：安裝、設定與管理團隊審查過的 claude-code-telegram bot（GitLab fork，固定 tag 與相依版本）。僅支援 Linux／WSL2。首次用 /telegram-bridge-setup 安裝（白名單必填、限定專案目錄、Bash/Write/Edit 需在 Telegram 按允許），之後可用自然說法啟停、查狀態、改權限、升級或移除；從 Telegram 進來的 session 不能管理 bot 自己（只能查狀態）。需團隊 GitLab SSH 存取權。",
+      "version": "1.4.0",
+      "author": {
+        "name": "Team"
+      },
+      "category": "productivity",
+      "tags": [
+        "telegram",
+        "bot",
+        "remote",
+        "claude-code",
+        "linux",
+        "wsl"
+      ]
+    },
+    {
+      "name": "projb-noncli-guard",
+      "source": "./plugins/projb-noncli-guard",
+      "description": "[projb 專用] PROJB 測試機的非 CLI 防護：session 不是人在終端機互動開啟的（Telegram bot、claude -p、SDK 程式、排程…）時，只能讀寫專案目錄、Bash 只接受允許清單上的查詢指令、git 基本操作與腳本（projb-deploy、status-stack.sh、stop-stack.sh、deploy.sh、backup-db.sh、redeploy-from-csvdata.sh、sync-data-from-csvdata.sh），不能清資料庫、刪檔、建立或修改 bash 檔。終端機的 session 不受影響。只在主機上以 user scope（全域）安裝，不要裝進專案。僅 Linux 生效。",
+      "version": "1.1.0",
+      "author": {
+        "name": "Team"
+      },
+      "category": "development",
+      "tags": [
+        "projb",
+        "guard",
+        "security",
+        "hook",
+        "telegram",
+        "linux"
+      ]
+    }
+  ]
+}

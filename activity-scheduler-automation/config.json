@@ -1,0 +1,4 @@
+{
+  "_comment": "act_import_dir：act_import 產出（act_import.json＋後台活動控制表.xlsx）的最終輸出目錄，相對於本 config.json 所在目錄。gen-activity-import.py 不讀本檔；由 act-import-to-xlsx.py 讀取並搬移。",
+  "act_import_dir": "../../../csvdata/Backend"
+}

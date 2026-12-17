@@ -1,0 +1,28 @@
+{
+  "description": "projb-noncli-guard：session 不是人在終端機互動開啟的（Telegram bot、claude -p、SDK 程式、排程…）時，每次工具呼叫前套用非 CLI 限制：只能讀寫專案目錄、Bash 只接受允許清單上的指令與腳本、不能建立或修改 bash 檔。終端機的 session 不受影響。",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh\" session-start \"${CLAUDE_PLUGIN_ROOT}\" \"${CLAUDE_PLUGIN_DATA}\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh\" pre-tool-use \"${CLAUDE_PLUGIN_ROOT}\" \"${CLAUDE_PLUGIN_DATA}\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

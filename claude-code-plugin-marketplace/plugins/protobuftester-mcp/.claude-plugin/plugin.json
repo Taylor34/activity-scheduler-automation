@@ -1,0 +1,24 @@
+{
+  "name": "protobuftester-mcp",
+  "description": "ProtoBufTester MCP Server - 讓 AI 透過 MCP 對遊戲伺服器（proja_server / gameserver）進行 ProtoBuf 網路測試與驗證：動態組裝/解析任意訊息、送收封包、GM 指令、收送聊天與廣播（nchan 推播）、多重並行 session、切換要連的 server、以及切換各專案（PROJA / PROJB…）的 proto 來源（直接讀路徑，不複製不編譯）。適合 server 功能開發後的驗證。uv 由 plugin 自帶（不動 PATH）、跨 Windows/WSL；首次用 /protobuftester-setup 安裝（會問你裝到哪、要連哪台 server，並 clone、暖快取，跑完不用重開）；需團隊 GitLab 存取權。",
+  "version": "1.7.0",
+  "author": {
+    "name": "Team"
+  },
+  "license": "MIT",
+  "keywords": [
+    "protobuf",
+    "mcp",
+    "game",
+    "network-testing",
+    "tcp",
+    "protobuftester"
+  ],
+  "skills": [
+    "./skills"
+  ],
+  "commands": [
+    "./commands"
+  ],
+  "mcpServers": "./.mcp.json"
+}

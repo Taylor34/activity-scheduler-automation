@@ -1,0 +1,28 @@
+{
+  "description": "telegram-bridge：session 開始時，對已安裝的機器自動套用 plugin 更新（同步管理腳本、補開自動啟動、bot 版本變更時背景升級），使用者不用再跑任何指令，沒安裝過就不做事。另外在每次工具呼叫前檢查：由 Telegram bot 叫出的 session 不能管理 bot 自己（白名單、token、啟停、升級、bot 的檔案與 Claude 設定檔），終端機的 session 不受影響。",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\" \"${CLAUDE_PLUGIN_DATA}\" \"${CLAUDE_PLUGIN_ROOT}\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/pre-tool-use.sh\" \"${CLAUDE_PLUGIN_ROOT}\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

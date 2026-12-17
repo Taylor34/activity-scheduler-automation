@@ -1,0 +1,17 @@
+{
+  "name": "projb-noncli-guard",
+  "description": "[projb 專用] PROJB 測試機的非 CLI 防護：session 不是人在終端機互動開啟的（Telegram bot、claude -p、SDK 程式、排程…）時，只能讀寫專案目錄、Bash 只接受允許清單上的查詢指令、git 基本操作與腳本（projb-deploy、status-stack.sh、stop-stack.sh、deploy.sh、backup-db.sh、redeploy-from-csvdata.sh、sync-data-from-csvdata.sh），不能清資料庫、刪檔、建立或修改 bash 檔。終端機的 session 不受影響。只在主機上以 user scope（全域）安裝，不要裝進專案。僅 Linux 生效。",
+  "version": "1.1.0",
+  "author": {
+    "name": "Team"
+  },
+  "license": "MIT",
+  "keywords": [
+    "projb",
+    "guard",
+    "security",
+    "hook",
+    "telegram",
+    "linux"
+  ]
+}

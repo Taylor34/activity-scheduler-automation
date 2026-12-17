@@ -1,0 +1,23 @@
+{
+  "name": "telegram-bridge",
+  "description": "透過 Telegram 遠端操作這台機器上的 Claude Code：安裝、設定與管理團隊審查過的 claude-code-telegram bot（GitLab fork，固定 tag）。僅支援 Linux／WSL2。首次用 /telegram-bridge-setup 安裝（套用安全預設值：白名單必填、限定專案目錄、Bash/Write/Edit 需在 Telegram 按允許），之後可用自然說法啟停、查狀態、改權限、升級或移除；從 Telegram 進來的 session 不能管理 bot 自己（只能查狀態）。需團隊 GitLab SSH 存取權。",
+  "version": "1.4.0",
+  "author": {
+    "name": "Team"
+  },
+  "license": "MIT",
+  "keywords": [
+    "telegram",
+    "bot",
+    "remote",
+    "claude-code",
+    "linux",
+    "wsl"
+  ],
+  "skills": [
+    "./skills"
+  ],
+  "commands": [
+    "./commands"
+  ]
+}

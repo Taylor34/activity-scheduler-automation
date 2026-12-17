@@ -1,0 +1,237 @@
+/* ============================================================
+   Team Dark Theme — HTML 文件輸出樣式
+   單一真相來源：所有 HTML 輸出均以此 CSS 為準
+   ============================================================ */
+
+/* === Base === */
+body {
+    background: #1a202c;
+    color: #e2e8f0;
+    font-family: 'Microsoft JhengHei', 'Segoe UI', sans-serif;
+    line-height: 1.8;
+    margin: 0;
+    padding: 40px;
+    max-width: 960px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* === Headings === */
+h1 {
+    color: #63b3ed;
+    border-bottom: 2px solid #4a5568;
+    padding-bottom: 10px;
+    margin-top: 0;
+    font-size: 1.8em;
+}
+
+h2 {
+    color: #90cdf4;
+    border-bottom: 1px solid #4a5568;
+    padding-bottom: 8px;
+    margin-top: 30px;
+    font-size: 1.4em;
+}
+
+h3 {
+    color: #bee3f8;
+    margin-top: 24px;
+    font-size: 1.15em;
+}
+
+/* === Paragraph & Links === */
+p {
+    margin: 12px 0;
+}
+
+a {
+    color: #63b3ed;
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+/* === Code Block === */
+.code-block {
+    background: #2d2d2d;
+    color: #f8f8f2;
+    padding: 15px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 15px 0;
+}
+
+.code-block pre {
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 0.85em;
+    line-height: 1.5;
+    margin: 0;
+    white-space: pre;
+}
+
+/* --- Syntax Highlighting --- */
+.code-block .comment {
+    color: #6a9955;
+}
+
+.code-block .keyword {
+    color: #569cd6;
+}
+
+.code-block .string {
+    color: #ce9178;
+}
+
+.code-block .type {
+    color: #4ec9b0;
+}
+
+.code-block .file-path {
+    color: #9cdcfe;
+    font-size: 0.8em;
+    margin-bottom: 10px;
+    display: block;
+}
+
+/* === Inline Code === */
+code {
+    background: #2d3748;
+    color: #48bb78;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9em;
+}
+
+/* === Table === */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+}
+
+th {
+    background: #2d3748;
+    color: #63b3ed;
+    padding: 12px 15px;
+    text-align: left;
+    border: 1px solid #4a5568;
+    font-weight: bold;
+}
+
+td {
+    padding: 10px 15px;
+    border: 1px solid #4a5568;
+}
+
+tr:nth-child(even) {
+    background: #2d374822;
+}
+
+/* === Note / Warning Block === */
+.note {
+    background: #2a4365;
+    border-left: 4px solid #63b3ed;
+    padding: 15px 20px;
+    border-radius: 0 8px 8px 0;
+    margin: 15px 0;
+}
+
+.note::before {
+    content: "NOTE";
+    display: block;
+    font-weight: bold;
+    color: #63b3ed;
+    margin-bottom: 6px;
+}
+
+.warning {
+    background: #744210;
+    border-left: 4px solid #ecc94b;
+    padding: 15px 20px;
+    border-radius: 0 8px 8px 0;
+    margin: 15px 0;
+}
+
+.warning::before {
+    content: "WARNING";
+    display: block;
+    font-weight: bold;
+    color: #ecc94b;
+    margin-bottom: 6px;
+}
+
+/* === List === */
+ul, ol {
+    padding-left: 24px;
+    margin: 10px 0;
+}
+
+li {
+    margin: 6px 0;
+}
+
+/* === Table of Contents (TOC) === */
+.toc {
+    background: #2d3748;
+    border: 1px solid #4a5568;
+    border-radius: 8px;
+    padding: 20px 25px;
+    margin: 20px 0 30px 0;
+}
+
+.toc-title {
+    color: #63b3ed;
+    font-size: 1.1em;
+    font-weight: bold;
+    margin: 0 0 12px 0;
+}
+
+.toc ul {
+    list-style: none;
+    padding-left: 0;
+    margin: 0;
+}
+
+.toc li {
+    margin: 6px 0;
+    padding-left: 16px;
+    position: relative;
+}
+
+.toc li::before {
+    content: "›";
+    position: absolute;
+    left: 0;
+    color: #4a5568;
+}
+
+.toc a {
+    color: #90cdf4;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.toc a:hover {
+    color: #63b3ed;
+    text-decoration: underline;
+}
+
+/* === Horizontal Rule === */
+hr {
+    border: none;
+    border-top: 1px solid #4a5568;
+    margin: 30px 0;
+}
+
+/* === Footer === */
+.footer {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid #4a5568;
+    color: #718096;
+    font-size: 0.85em;
+    text-align: center;
+}

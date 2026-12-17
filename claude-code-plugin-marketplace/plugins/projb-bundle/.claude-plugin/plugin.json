@@ -1,0 +1,18 @@
+{
+  "name": "projb-bundle",
+  "description": "[projb 主機一鍵安裝] 裝這一個，就會自動裝好 PROJB 測試機專用的 plugin：projb-noncli-guard。在主機上裝全域（user scope），不要裝進 GameServer 專案（project scope 會把它帶給每個開專案的人，而且蓋不到其他來源的 session）。本身沒有任何功能，只負責帶入相依。",
+  "version": "1.1.0",
+  "author": {
+    "name": "Team"
+  },
+  "license": "MIT",
+  "keywords": [
+    "projb",
+    "bundle",
+    "one-click",
+    "setup"
+  ],
+  "dependencies": [
+    "projb-noncli-guard"
+  ]
+}

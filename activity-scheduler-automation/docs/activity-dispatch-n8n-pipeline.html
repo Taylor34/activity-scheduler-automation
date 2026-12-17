@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="排程表單經 n8n 送進後台的鏈路、限制與排查">
+    <title>活動送出鏈路：排程表單 → n8n → 遊戲後台</title>
+    <style>
+        body { background:#1a202c; color:#e2e8f0; font-family:'Microsoft JhengHei','Segoe UI',sans-serif;
+               line-height:1.8; margin:0 auto; padding:40px; max-width:960px; }
+        h1 { color:#63b3ed; border-bottom:2px solid #4a5568; padding-bottom:10px; margin-top:0; font-size:1.8em; }
+        h2 { color:#90cdf4; border-bottom:1px solid #4a5568; padding-bottom:8px; margin-top:32px; font-size:1.35em; }
+        h3 { color:#bee3f8; margin-top:22px; font-size:1.1em; }
+        a { color:#63b3ed; text-decoration:none; } a:hover { text-decoration:underline; }
+        code { background:#2d3748; color:#48bb78; padding:2px 6px; border-radius:4px;
+               font-family:'Consolas','Monaco',monospace; font-size:0.9em; }
+        .code-block { background:#2d2d2d; color:#f8f8f2; padding:15px 20px; border-radius:8px; overflow-x:auto; margin:15px 0; }
+        .code-block pre { font-family:'Consolas','Monaco',monospace; font-size:0.85em; line-height:1.5; margin:0; white-space:pre; }
+        table { width:100%; border-collapse:collapse; margin:15px 0; font-size:0.92em; }
+        th, td { border:1px solid #4a5568; padding:8px 10px; text-align:left; vertical-align:top; }
+        th { background:#2d3748; color:#90cdf4; }
+        tr:nth-child(even) td { background:#232a37; }
+        .box { border-left:4px solid #63b3ed; background:#22293a; padding:12px 18px; margin:18px 0; border-radius:0 6px 6px 0; }
+        .warn { border-left-color:#f6ad55; }
+        .ok { border-left-color:#68d391; }
+        .meta { color:#a0aec0; font-size:0.9em; }
+        ul, ol { padding-left:24px; }
+    </style>
+</head>
+<body>
+<h1>活動送出鏈路：排程表單 → n8n → 遊戲後台</h1>
+<p class="meta">v2 ｜ 2026-09-14（v1 2026-09-10）｜ 對象：<code>devenv/scripts/gen-activity-import/</code> 的共服活動排程表單<br>
+v2 變更：匯入改走 <code>/activityAdd</code> + <code>/actContentSet</code>；後台清單改放 n8n Data table；表單後台分批送、逾時重試、每筆必有交代；
+跨服分組只設定後台有的區服；補上 n8n Code 節點的實際限制。2026-09-14 本地實測 30 筆活動、204 筆內容全數上線、logic 30/30 收到。</p>
+
+<h2>1. 一頁結論</h2>
+<p>企劃在表單排完活動，按「送到後台」就結束了：表單後台把活動切成小批依序交給 n8n，n8n 從 Data table 讀出該環境的後台位址與帳密，
+登入、跳過已存在的活動 ID、建活動並逐筆寫內容、上線，每一步回寫表單。企劃在「送出」頁看進度與每一筆的結果，不必開 n8n，網頁關掉也會跑完。</p>
+
+<table>
+<tr><th>問題</th><th>做法</th></tr>
+<tr><td>後台帳密放哪</td><td>n8n 的 <b>Data table</b>。表單、<code>data.db</code>、git 都不存</td></tr>
+<tr><td>要送哪個環境</td><td>表單頁面選，清單向 n8n 要（只回代號、名字、能不能驗證）</td></tr>
+<tr><td>怎麼寫進後台</td><td><code>/activityAdd</code> 建框架 → <code>/actContentSet</code> 逐筆寫內容 → 回查 → <code>/activityEdit</code> 上線。<b>不用</b> <code>/activityProp</code>（n8n 做不到 multipart，見 §3）</td></tr>
+<tr><td>後台已有同 ID</td><td>回查後跳過並回報，不覆蓋也不刪</td></tr>
+<tr><td>跨服分組有後台沒有的區服</td><td>只設定後台有的那些，該筆標警告；整組都沒有則該筆失敗</td></tr>
+<tr><td>一次送很多筆</td><td>表單後台切批（一批 ≤5 個活動、≤25 筆內容），一批跑完才送下一批；逾時重試；沒進去的明確列失敗</td></tr>
+<tr><td>調時間驗證</td><td>設計與程式都在（§8），但需要 n8n 的 Execute Command 節點；<b>現行 n8n 停用該節點，目前未啟用</b></td></tr>
+</table>
+
+<h2>2. 資料怎麼流</h2>
+<div class="code-block"><pre>瀏覽器（表單 index.html）
+  │ POST /api/dispatch {target, acts[], options, by}        ← 一次送全部
+  ▼
+activity-form-server.py（表單後台）
+  │ 建一筆整包 job（SQLite jobs 表），背景執行緒 run_batches() 開始切批
+  │ 每一批：建子 job（有自己的一次性 token）
+  │         POST &lt;n8n&gt;/webhook/act-import {job_id, target, acts, options, callback, callback_token}
+  │         等子 job 結束（≤60 秒，逾時當失敗）→ 結果併回整包 → 送下一批
+  ▼
+n8n workflow「活動匯入（不含驗證）」（每批一次執行）
+  ├ 收到表單送出（Webhook，Header Auth）
+  ├ Data table（Get rows）                    讀後台清單
+  ├ Code「匯入與上線」
+  │   ├ POST /loginJson                      只認 code === "0"
+  │   ├ GET  /serverList?page=1&amp;limit=500    後台有哪些 server_id
+  │   ├ GET  /activityList?page=1&amp;limit=500  一次抓回來比對，已存在標 skipped
+  │   ├ 每個新活動：
+  │   │   ├ POST /activityAdd                 status=0 先建框架
+  │   │   ├ POST /actContentSet × N           op=edit，cross_server 只留後台有的
+  │   │   └ GET  /activityList?set_id=        回查：存在且 act_func 筆數對得上才算成功
+  │   └ POST /activityEdit                   status=1，五欄全帶，只上線這次自己建的
+  └ Code「收尾」
+  │
+  └─ 每一步 POST &lt;表單後台&gt;/api/job/&lt;子 job_id&gt;（帶 X-Job-Token）
+  ▼
+表單「送出」頁輪詢 /api/jobs（只列整包，不列批次）</pre></div>
+
+<div class="box">
+<b>為什麼網頁不直接打 n8n？</b>瀏覽器跨網域要處理 CORS；n8n 的網址與憑證會外流到每個開網頁的人；送出記錄與分批狀態要留在表單後台。
+<br><b>為什麼分批在表單後台、不在 n8n 或瀏覽器？</b>每批一次 n8n 執行：單次執行短、出錯只要重跑那一批、進度看得到。
+放在瀏覽器的話網頁一關就停；放在 n8n 要改 workflow 結構。表單後台的背景執行緒最單純，而且不需要 n8n 那邊任何設定。
+</div>
+
+<h2>3. n8n 的限制（實際踩過，改 Code 節點前必看）</h2>
+<table>
+<tr><th>限制</th><th>踩到時的樣子</th><th>做法</th></tr>
+<tr><td><code>this.helpers.httpRequest</code> 不支援 multipart</td>
+    <td>後台 <code>/activityProp</code>（網頁的「導入」）收不到 <code>file</code> 欄位，照 API 指南坑 7 panic 完<b>照樣回 200</b>，看起來成功其實什麼都沒寫。
+        證據：後台暫存檔 <code>backend/static/activity.json</code> 時間沒更新</td>
+    <td>改用純表單的 <code>/activityAdd</code> + <code>/actContentSet</code></td></tr>
+<tr><td>沙箱沒有 <code>URLSearchParams</code> 等 Web API</td>
+    <td>每一筆都 <code>URLSearchParams is not defined</code></td>
+    <td>自己用 <code>encodeURIComponent</code> 組表單（<code>formEncode()</code>）</td></tr>
+<tr><td>可能擋 Code 節點讀環境變數（<code>N8N_BLOCK_ENV_ACCESS_IN_NODE</code>）</td>
+    <td>讀 <code>$env</code> 那行直接拋錯，<b>節點整個死掉</b>，後面的上線與回報都沒發，送出頁卡在半路。
+        一行根本用不到的 <code>$env.ACT_VERIFY_SCRIPT</code> 就能讓整條流程失效</td>
+    <td>所有 <code>$env</code> 一律包 try/catch，讀不到就走下一個來源</td></tr>
+<tr><td>Code 節點讀不到 Credentials；Variables 是企業版功能</td><td>—</td>
+    <td>後台清單放 <b>Data table</b>（§4）</td></tr>
+<tr><td>可能停用 Execute Command 節點</td>
+    <td>publish 失敗 <code>Unrecognized node type: n8n-nodes-base.executeCommand</code></td>
+    <td>另產 <code>activity-import-noverify.workflow.json</code>（拿掉驗證那步）</td></tr>
+<tr><td>程式用節點名稱取資料</td>
+    <td>中間插了 Data table 之後 <code>$json</code> 就不是 webhook 的內容；改了節點名稱則 <code>$('收到表單送出')</code> 取不到</td>
+    <td>一律指名取 webhook 節點；不要改節點名稱</td></tr>
+<tr><td>n8n 前面可能有 Cloudflare</td>
+    <td>表單後台用 Python 預設 User-Agent 打 webhook，回 <code>403 error code: 1010</code></td>
+    <td>表單後台帶自己的 User-Agent</td></tr>
+<tr><td>改了 workflow 忘了重新匯入</td>
+    <td>對著舊版除錯，怎麼改都沒效</td>
+    <td><code>build-workflows.py</code> 產出時蓋版本號 <code>WF_VERSION</code>，每次執行回報「workflow 版本 MMDD-HHMM」，送出頁第一行看得到</td></tr>
+</table>
+
+<h2>4. 後台清單：Data table</h2>
+<p>一張表，兩個 workflow 共用（各自在 Webhook 與 Code 節點中間插一個 <b>Data table › Get row(s)</b>）。範本 <code>n8n/targets.example.csv</code> 可直接匯入。</p>
+<table>
+<tr><th>欄位</th><th>型別</th><th>說明</th></tr>
+<tr><td><code>code</code> / <code>name</code></td><td>String</td><td>代號（表單送出時帶的值）、顯示名</td></tr>
+<tr><td><code>base_url</code></td><td>String</td><td>後台網址，n8n 要連得到</td></tr>
+<tr><td><code>account</code> / <code>password</code></td><td>String</td><td>後台帳密，建議機器專用帳號（操作紀錄 <code>ActionOp</code> 才分得出人和機器）</td></tr>
+<tr><td><code>allow_verify</code> / <code>is_prod</code></td><td>Boolean</td><td>能不能調時間驗證；正式機 <code>is_prod=true</code> 一律不驗證。字串 <code>"true"</code>／<code>1</code> 也認得</td></tr>
+<tr><td><code>gateway_url</code></td><td>String</td><td>選填，驗證用</td></tr>
+</table>
+<p>Code 節點的讀取順序：① 環境變數 <code>ACT_TARGETS</code>（被擋就跳過）→ ② <b>上一個節點傳進來、有 <code>code</code> 與 <code>base_url</code> 的列</b>（Data table）→ ③ 節點內的 <code>TARGETS_INLINE</code>。
+找不到 target 時錯誤訊息會寫「清單讀自哪裡、共幾筆」。</p>
+
+<h2>5. 表單後台：分批、重試、每筆必有交代</h2>
+<table>
+<tr><th>機制</th><th>行為</th><th>落點</th></tr>
+<tr><td>切批</td><td>一批 ≤5 個活動、≤25 筆內容（有的活動一個就 11 筆內容）</td><td><code>chunk_acts()</code>、<code>BATCH_ACTS</code>／<code>BATCH_FUNCS</code></td></tr>
+<tr><td>逾時即失敗</td><td>一批正常幾秒內跑完；60 秒沒結束就判失敗，<b>不留在「進行中」然後被跳過</b></td><td><code>BATCH_WAIT_SEC</code></td></tr>
+<tr><td>重試</td><td>沒有任何回報的批次，等 20 秒重試，最多 2 次</td><td><code>BATCH_RETRY</code>、<code>RETRY_COOLDOWN_SEC</code></td></tr>
+<tr><td>每筆必有交代</td><td>重試後仍沒回報的活動，明確列成「失敗」，整包狀態不會是完成</td><td><code>run_batches()</code> 內的 <code>finish()</code></td></tr>
+<tr><td>擋重複送出</td><td>同一個 target 有一包在跑時回 409，網頁送出鈕變灰並顯示對方跑到哪</td><td><code>running_job()</code></td></tr>
+<tr><td>中斷</td><td>整包標失敗、後面批次不再送；已交給 n8n 的那批停不掉，跑完仍會回寫</td><td><code>POST /api/job/&lt;id&gt;/cancel</code>（不開放給外部）</td></tr>
+<tr><td>自動收尾</td><td>超過 5 分鐘沒有任何回報的 job 自動標失敗</td><td><code>STALE_MIN</code></td></tr>
+<tr><td>進度</td><td>事件帶 <code>pct</code>；狀態文字直接顯示「第 4/10 批完成（累計 online 12）」</td><td><code>form/11-dispatch.js</code></td></tr>
+<tr><td>只測連線</td><td><code>options.dry_run</code>：n8n 只登入＋回查，不寫任何東西</td><td><code>import-flow.js</code></td></tr>
+<tr><td>限流（預設關）</td><td><code>--rate-limit N</code>：每 75 秒最多估計送出 N 個請求。只有 n8n 經有流量上限的通道回連時才需要，正式環境不開</td><td><code>RATE_MAX_REQ</code></td></tr>
+</table>
+
+<h2>6. 跨服分組與區服</h2>
+<p><code>/actContentSet</code> 會檢查 <code>cross_server</code> 的每個 server_id 是否存在於後台區服清單（<code>gateway.servers</code>，不看開放狀態），不存在就整筆回 <code>831 有未开放的服务器或服务器重复</code>。
+企劃排的跨服分組通常照正式環境寫（例如 1～48），測試機／開發機的區服往往少得多。所以 n8n 先查 <code>/serverList</code>：</p>
+<ul>
+<li>只送後台有的 server_id，被拿掉的在該筆結果寫黃字警告（例如「區服 2-48 後台沒有，已略過」）。</li>
+<li>一組都不剩的那筆內容不寫、該筆算失敗——寫了也沒有玩家看得到。</li>
+<li>本地開發機若要完整重現，可在後台建佔位區服並把 <code>open_time</code> 設在未來：<code>Servers()</code> 查得到（活動內容可引用），
+    <code>OpenServers()</code>（選服列表、登入判定只看 <code>open_time &lt; 現在</code>）看不到。<b>只限本地</b>；正式環境 server_id 的規則見
+    server_id 生命週期營運鐵律（未收錄於本範例）。</li>
+</ul>
+
+<h2>7. 後台 API 的坑，這條流程怎麼對付</h2>
+<p>坑的編號對應 後台活動 API 準備文件（未收錄於本範例）。</p>
+<table>
+<tr><th>坑</th><th>對策</th></tr>
+<tr><td>2. 重複 ID 不覆蓋也不報錯（<code>/activityAdd</code> 同病）</td><td>寫入前先一次回查全部，已存在就跳過；寫完再逐筆回查</td></tr>
+<tr><td>3. <code>/activityEdit</code> 五欄整組覆蓋</td><td>上線時 <code>_id</code>／<code>format_start</code>／<code>format_end</code>／<code>status</code>／<code>long</code>／<code>remark</code> 全帶，值取自剛回查到的那筆</td></tr>
+<tr><td>4. status=0 時 logic 收不到通知</td><td>先以 status=0 建好、內容寫完回查過，才 <code>/activityEdit status=1</code>（這一步才推 etcd）</td></tr>
+<tr><td>5. <code>page</code>／<code>limit</code> 沒一起帶會靜默回空</td><td>一律 <code>page=1&amp;limit=…</code></td></tr>
+<tr><td>6. session 過期回 302 HTML</td><td>回應以 <code>&lt;</code> 開頭或不是 JSON 一律當失敗</td></tr>
+<tr><td>7. <code>/activityProp</code> 缺 file 會 panic 但回 200</td><td>不用這支（§3）</td></tr>
+<tr><td>8. 匯入不檢查 cross_server</td><td>改走 <code>/actContentSet</code> 就會檢查；另外先修剪成後台有的區服（§6）</td></tr>
+<tr><td>12. 登入失敗也發 session</td><td>只認 <code>code === "0"</code></td></tr>
+<tr><td>13. 後台的「成功」不可信（<code>/actContentSet</code> 找不到 union_id 也回 0）</td><td>以回查為準：存在、且 <code>act_func</code> 筆數等於送出的才算成功</td></tr>
+<tr><td>14. logic 的 log 看不到活動同步</td><td>確認 logic 收到用 <code>POST :8092/pull-act-map</code></td></tr>
+</table>
+
+<h2>8. 調時間驗證（目前未啟用）</h2>
+<div class="box warn">
+含驗證的 workflow（<code>activity-import.workflow.json</code>）用 Execute Command 節點執行 <code>verify/run-activity-verify.sh</code> 叫起 <code>claude -p</code>。
+現行 n8n 停用 Execute Command，所以用的是不含驗證的版本。要啟用得改成不經 Execute Command 的觸發方式（待辦）。
+</div>
+<p><b>原理</b>：logic 判活動開不開只看時間窗（status=0 它收不到通知，坑 4）。把 <code>format_start</code> 設成 5 分鐘前、<code>format_end</code> 設成 30 分鐘後、
+status 保持 1，etcd 推一次、logic 立刻算成進行中；<code>pull-act-map</code> 確認收到、protobuftester 從玩家端確認，再把時間改回排程。只准 <code>allow_verify</code> 且非正式機的環境。</p>
+<p><b>時間一定改得回來（四層）</b>：① Claude 每驗完一筆自己 restore；② 腳本收尾不看 Claude 結果一律 restore，失敗重試；
+③ 沒還原乾淨的 job 檔留在 <code>verify/state/</code>，下次驗證開跑先掃、也建議排程跑 <code>verify/sweep-restore.sh --quiet</code>（整個腳本被砍時靠這層）；
+④ <code>time_restored</code> 以實際回查後台為準。掃尾改回去後 <code>report-restored.py</code> 回報表單，送出頁的紅框自動消失。</p>
+<p><b>正式機守門（三層）</b>：網頁把驗證勾變灰 → 表單後台 <code>/api/dispatch</code> 檢查 <code>allow_verify</code> 回 400 → n8n 把 <code>is_prod</code> 的 <code>allow_verify</code> 壓成 false 並再檢查一次。</p>
+
+<h2>9. 東西放在哪</h2>
+<table>
+<tr><th>路徑</th><th>做什麼</th></tr>
+<tr><td><code>activity-form-server.py</code></td><td>jobs 表、分批 <code>run_batches()</code>、API：<code>/api/targets</code>、<code>/api/dispatch</code>、<code>POST /api/job/&lt;id&gt;</code>（n8n 回寫）、<code>POST /api/job/&lt;id&gt;/cancel</code>、<code>/api/jobs</code>、<code>/api/running</code></td></tr>
+<tr><td><code>form/11-dispatch.js</code>、<code>form/09-dialogs.js</code></td><td>環境下拉、只測連線、送出、「送出」頁（進度條、中斷、每筆結果）</td></tr>
+<tr><td><code>n8n/src/*.js</code></td><td>Code 節點原始碼（要改改這裡）</td></tr>
+<tr><td><code>n8n/build-workflows.py</code></td><td>組出 workflow JSON 並蓋版本號；產出的 JSON 別手改</td></tr>
+<tr><td><code>n8n/targets.example.csv</code></td><td>Data table 範本</td></tr>
+<tr><td><code>verify/</code></td><td>調時間驗證：<code>run-activity-verify.sh</code>、<code>act-backend.py</code>、<code>sweep-restore.sh</code>、<code>report-restored.py</code> 等</td></tr>
+</table>
+
+<h2>10. 排查</h2>
+<table>
+<tr><th>症狀</th><th>原因／看哪裡</th></tr>
+<tr><td>送出頁某批「沒有回報，等 N 秒後重試」</td><td>n8n 那次執行出錯或回寫打不到表單後台。看 n8n Executions；重試仍不行的活動會列失敗，再送一次會補上</td></tr>
+<tr><td>一直停在「進行中」、完全沒有事件</td><td>n8n 回寫不到表單 → <code>--public-url</code> 沒給或 n8n 連不到</td></tr>
+<tr><td>停在某一步、之後沒有回報</td><td>Code 節點中途拋錯（例如沒包 try/catch 的 <code>$env</code>）。看 n8n Executions 該節點的錯誤</td></tr>
+<tr><td>「匯入完成：成功 0」且每筆同一個錯</td><td>多半是沙箱限制（§3），例如 <code>URLSearchParams is not defined</code></td></tr>
+<tr><td>回 200 但後台沒資料</td><td>還在用 <code>/activityProp</code>（舊 workflow）。看事件裡的 workflow 版本</td></tr>
+<tr><td>某筆「有未开放的服务器」或區服警告</td><td>跨服分組有後台沒有的 server_id（§6）</td></tr>
+<tr><td>送出回 409</td><td>同一個後台還有一包在跑</td></tr>
+<tr><td><code>/api/targets</code> 回 <code>403 error code: 1010</code></td><td>n8n 前的 Cloudflare 擋 User-Agent（表單後台是舊版）</td></tr>
+<tr><td>送出回 403／連不到 n8n</td><td>用了 <code>/webhook-test</code>、workflow 沒 Publish、Header Auth 憑證沒選或值不對</td></tr>
+<tr><td>每筆都「已存在，跳過」</td><td>正常，這批 ID 後台早就有了</td></tr>
+</table>
+
+<h2>11. 已知限制與待辦</h2>
+<ul>
+<li><b>調時間驗證未啟用</b>：需要不經 Execute Command 的觸發方式；<code>verify/type-checks.json</code> 仍是空的（type 專屬檢查待填）。</li>
+<li><b>正式部署的表單尚未更新</b>：雲端上運行中的表單還是沒有「送到後台」的版本。</li>
+<li><b>刪除不會從 logic 記憶體移除</b>：<code>/activityDel</code> 不推 etcd，logic 裡那筆留到重啟；時間窗已過就不影響玩家。</li>
+<li><b>表單沒有登入</b>：開了送出功能等於同網段的人都能把活動送進去，只放辦公室網段或 VPN 後面。</li>
+<li><b>不做「更新既有活動」</b>：已存在的 ID 一律跳過。要改就去後台改，或先刪再送。</li>
+</ul>
+
+<p class="meta">相關：後台活動 API 準備文件（未收錄於本範例）、
+活動 func_id 隱藏規則（未收錄於本範例）、
+server_id 生命週期營運鐵律（未收錄於本範例）、
+<a href="operations-manual.md">排程表單 README</a>、
+<a href="../n8n/README.md">n8n 裝法</a></p>
+</body>
+</html>

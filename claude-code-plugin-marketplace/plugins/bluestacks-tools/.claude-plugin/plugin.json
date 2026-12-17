@@ -1,0 +1,8 @@
+{
+  "name": "bluestacks-tools",
+  "version": "1.0.1",
+  "description": "BlueStacks 5 Android 模擬器自動化工具集，透過 ADB 進行 APK 安裝、app 啟動與 UI 自動化（截圖視覺點擊 + uiautomator 原生元件定位）。",
+  "author": {
+    "name": "Team"
+  }
+}

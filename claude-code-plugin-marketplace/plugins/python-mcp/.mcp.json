@@ -1,0 +1,10 @@
+{
+  "python-mcp": {
+    "type": "stdio",
+    "command": "git",
+    "args": ["-C", "${CLAUDE_PLUGIN_ROOT}", "-c", "alias.team-mcp-launch=!bash \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.sh\"", "team-mcp-launch"],
+    "env": {
+      "PYTHONUNBUFFERED": "1"
+    }
+  }
+}

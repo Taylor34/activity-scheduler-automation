@@ -1,0 +1,12 @@
+# 個人筆記，不公開
+面試準備-*.md
+
+# Python
+__pycache__/
+*.pyc
+
+# 編輯器／系統
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

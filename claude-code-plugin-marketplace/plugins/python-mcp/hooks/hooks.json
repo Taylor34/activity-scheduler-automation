@@ -1,0 +1,16 @@
+{
+  "description": "python-mcp：session 開始時檢查共用的 uv 與環境是否就緒，還沒好就提醒使用者「工具稍後會自動出現」（安裝本身由 hooks/launch.sh 在 MCP 啟動時於背景進行）",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\" \"${CLAUDE_PLUGIN_DATA}\" \"${CLAUDE_PLUGIN_ROOT}\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

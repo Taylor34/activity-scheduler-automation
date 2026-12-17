@@ -1,0 +1,23 @@
+{
+  "name": "team-common-bundle",
+  "description": "[共用一鍵安裝] 裝這一個，就會自動裝好 Team 共用的 plugin：asana-tools、doc-format-tools、python-mcp、coding-style-checker、bluestacks-tools。建議裝全域（user scope）。本身沒有任何功能，只負責帶入相依。",
+  "version": "1.0.0",
+  "author": {
+    "name": "Team"
+  },
+  "license": "MIT",
+  "keywords": [
+    "team",
+    "common",
+    "bundle",
+    "one-click",
+    "setup"
+  ],
+  "dependencies": [
+    "asana-tools",
+    "doc-format-tools",
+    "python-mcp",
+    "coding-style-checker",
+    "bluestacks-tools"
+  ]
+}

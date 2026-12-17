@@ -1,0 +1,33 @@
+[
+  {
+    "code": "local",
+    "name": "本地 8088",
+    "base_url": "http://127.0.0.1:8088",
+    "account": "admin",
+    "password": "改成後台帳號的密碼",
+    "allow_verify": true,
+    "is_prod": false,
+    "gateway_url": "http://127.0.0.1:8092",
+    "game": { "server": "127.0.0.1:5000", "account": "verifybot", "password": "verifybot" }
+  },
+  {
+    "code": "test",
+    "name": "測試機",
+    "base_url": "http://10.0.0.10:8088",
+    "account": "n8nbot",
+    "password": "改成後台帳號的密碼",
+    "allow_verify": true,
+    "is_prod": false,
+    "gateway_url": "http://10.0.0.10:8092",
+    "game": { "server": "10.0.0.10:5000", "account": "verifybot", "password": "verifybot" }
+  },
+  {
+    "code": "prod",
+    "name": "正式機",
+    "base_url": "https://backend.example.com",
+    "account": "n8nbot",
+    "password": "改成後台帳號的密碼",
+    "allow_verify": false,
+    "is_prod": true
+  }
+]

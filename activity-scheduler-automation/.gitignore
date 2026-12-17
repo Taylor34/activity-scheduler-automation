@@ -1,0 +1,9 @@
+.demo/
+temp/
+__pycache__/
+*.pyc
+data.db
+data.db-*
+deploy.local.json
+verify/state/
+verify/out/

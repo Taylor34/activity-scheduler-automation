@@ -1,0 +1,9 @@
+{
+  "_comment": "複製成 deploy.local.json 再填。deploy.local.json 不進 git，因為每台電腦的鑰匙路徑不同。",
+  "ip": "203.0.113.10",
+  "key": "C:\\path\\to\\server-key.pem",
+  "user": "root",
+  "remoteDir": "/data/activity-form",
+  "port": 8890,
+  "service": "activity-form"
+}

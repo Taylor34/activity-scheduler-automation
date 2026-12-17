@@ -1,0 +1,88 @@
+{
+  "name": "活動匯入：後台清單",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "act-targets",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "c1a0e6d2-0001-4a00-9000-000000000001",
+      "name": "表單問有哪些後台",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -200,
+        0
+      ],
+      "webhookId": "d7c1e6d2-0001-4a00-9000-000000000001",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "activity-form token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const WF_VERSION = '0911-1746';\n// Code 節點「整理清單」：把後台清單濾掉網址帳密後回給表單。\n// 表單只需要知道有哪些環境、叫什麼名字、能不能做調時間驗證。\n\n// +---------------------------------------------------------------------+\n// | 後台清單（要送去哪些後台、帳密是什麼）。三個來源，依序找到就用：      |\n// |                                                                     |\n// | 1. 環境變數 ACT_TARGETS —— 有些 n8n 擋 Code 節點讀環境變數，擋了就跳過|\n// | 2. 上一個節點傳進來的 —— 建議做法：在 Webhook 後面接一個            |\n// |    Data Table 節點（Get rows）讀「後台清單」那張表。                  |\n// |    好處是兩個 workflow 共用同一張表，不會改一邊忘另一邊。            |\n// | 3. 下面的 TARGETS_INLINE —— 沒有上面兩者時的最後手段。               |\n// +---------------------------------------------------------------------+\nconst TARGETS_INLINE = [\n  // { code: 'local', name: '開發機 8088',\n  //   base_url: 'https://xxxx.ngrok-free.dev',\n  //   account: 'admin', password: 'admin',\n  //   tunnel_token: '隧道門票',\n  //   allow_verify: false, is_prod: false },\n];\n\n// Data Table 存布林值可能存成 true / \"true\" / 1 / \"1\"，統一轉一次\nconst truthy = v => v === true || v === 1 || v === '1' || String(v).toLowerCase() === 'true';\nconst normTarget = t => ({\n  code: String(t.code || ''), name: String(t.name || t.code || ''),\n  base_url: String(t.base_url || ''), account: String(t.account || ''), password: String(t.password || ''),\n  tunnel_token: String(t.tunnel_token || ''), gateway_url: String(t.gateway_url || ''),\n  allow_verify: truthy(t.allow_verify), is_prod: truthy(t.is_prod),\n  game: t.game || (t.game_server ? { server: t.game_server, account: t.game_account, password: t.game_password } : {}),\n});\n\nfunction loadTargets() {\n  let raw = '';\n  try { raw = $env.ACT_TARGETS || ''; } catch (e) { raw = ''; }\n  if (raw) {\n    try { return { list: JSON.parse(raw).map(normTarget), from: '環境變數 ACT_TARGETS' }; }\n    catch (e) { return { list: null, from: 'env', error: 'ACT_TARGETS 不是合法的 JSON：' + e.message }; }\n  }\n  try {                                   // 上一個節點餵進來的（Data Table 就是走這條）\n    const rows = $input.all().map(i => i.json).filter(x => x && x.code && x.base_url);\n    if (rows.length) return { list: rows.map(normTarget), from: 'Data Table' };\n  } catch (e) { /* 沒有輸入就算了 */ }\n  return { list: TARGETS_INLINE.map(normTarget), from: '節點裡的 TARGETS_INLINE' };\n}\n\nconst loaded = loadTargets();\nif (loaded.error) return [{ json: { targets: [], error: loaded.error } }];\nconst list = loaded.list;\nif (!Array.isArray(list)) return [{ json: { targets: [], error: '後台清單要是一個陣列' } }];\nif (!list.length) return [{ json: { targets: [], error: '還沒設定任何後台：接一個 Data Table 節點讀後台清單，或改這個節點裡的 TARGETS_INLINE' } }];\nconst targets = list\n  .filter(t => t && t.code)\n  .map(t => ({\n    code: String(t.code),\n    name: String(t.name || t.code),\n    allow_verify: !!t.allow_verify && !t.is_prod,   // 正式機一律不准（第一道守門）\n    is_prod: !!t.is_prod,\n  }));\nreturn [{ json: { targets } }];\n"
+      },
+      "id": "c1a0e6d2-0002-4a00-9000-000000000002",
+      "name": "整理清單",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        40,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "c1a0e6d2-0003-4a00-9000-000000000003",
+      "name": "回給表單",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        280,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "表單問有哪些後台": {
+      "main": [
+        [
+          {
+            "node": "整理清單",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "整理清單": {
+      "main": [
+        [
+          {
+            "node": "回給表單",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

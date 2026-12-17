@@ -1,0 +1,21 @@
+{
+  "name": "doc-format-tools",
+  "description": "文件輸出格式管理工具集，支援 HTML (dark mode) 與 Markdown 技術規格文件的標準化輸出",
+  "version": "1.0.1",
+  "author": {
+    "name": "Team"
+  },
+  "license": "MIT",
+  "keywords": [
+    "document",
+    "html",
+    "markdown",
+    "export",
+    "format",
+    "template",
+    "dark-mode"
+  ],
+  "skills": [
+    "./skills"
+  ]
+}
