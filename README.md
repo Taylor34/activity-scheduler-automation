@@ -10,6 +10,61 @@
 
 詳細說明見各資料夾的 README。
 
+## 下載與試玩 demo（約 3 分鐘）
+
+### 1. 下載
+
+兩種方式擇一：
+
+- **不用 git**：本頁右上綠色 **Code** 按鈕 → **Download ZIP** → 解壓縮。
+- **用 git**：
+
+  ```bash
+  git clone https://github.com/Taylor34/activity-scheduler-automation.git
+  ```
+
+### 2. 啟動活動排程 demo
+
+只需要 **Python 3.8 以上**（[python.org 下載](https://www.python.org/downloads/)），不用安裝任何套件、不用資料庫、不用 n8n 帳號。
+
+```bash
+cd activity-scheduler-automation/activity-scheduler-automation
+python start-demo.py
+```
+
+- 啟動後會自動開瀏覽器到 <http://127.0.0.1:8891/>；沒有自動開就自己貼這個網址。
+- macOS／Linux 把 `python` 換成 `python3`；Windows 找不到 `python` 時改用 `py`。
+- 下載 ZIP 時，資料夾名稱會多 `-main`，例如 `activity-scheduler-automation-main/activity-scheduler-automation`。
+
+### 3. 建議的試玩順序
+
+1. 第一次開會問名字，隨便填一個。
+2. **排活動**：點左邊一筆活動，換它的類型，看功能 ID 下拉怎麼只剩合法選項、配套內容自動帶出。
+3. **送到後台**：右上「匯出 act_import.json」→ 選環境「本地 8088（假的）」→「送到後台」，看分批進度與每筆結果。
+4. **從試算表匯入**：工具列「從試算表匯入」→ 選「初版」用「取代目前全部」匯入 → 再選「更新版」用「依活動 ID 合併」匯入，到「記錄」頁看每筆改了什麼。
+5. **多人協作**：開第二個瀏覽器分頁、換個名字，兩邊同時改同一筆，晚存的會被擋下。
+
+「送到後台」接的是模擬 n8n 的程式，不會連到任何真實系統，畫面上的成功、跳過、失敗都是示範情境。
+
+### 4. 關閉
+
+```bash
+python stop-demo.py
+```
+
+想從頭再玩一次：`python start-demo.py --fresh`。看全部順利的情境：`python start-demo.py --scenario ok`。
+
+### 插件市集範例
+
+需要 [Claude Code](https://docs.claude.com/en/docs/claude-code)。在下載的資料夾裡開 Claude Code，執行：
+
+```
+/plugin marketplace add ./claude-code-plugin-marketplace
+/plugin install team-common-bundle@team-marketplace
+```
+
+各插件的用途與首次設定見 [`claude-code-plugin-marketplace/README.md`](claude-code-plugin-marketplace/README.md)。
+
 ## 授權
 
 [MIT](LICENSE)
