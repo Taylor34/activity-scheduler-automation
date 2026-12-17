@@ -14,20 +14,20 @@
 
 | 目錄 | 內容 | 開發者 |
 |---|---|---|
-| [`activity-scheduler-automation/`](activity-scheduler-automation/) | 遊戲營運活動排程自動化：網頁表單排活動、n8n 送後台上線、Claude Code 上線後驗證，附本機 demo | |
-| [`claude-code-plugin-marketplace/plugins/asana-tools/`](claude-code-plugin-marketplace/plugins/asana-tools/) | Asana 任務處理：OAuth 設定、任務分析、附件處理、任務管線、任務驗證 | |
-| [`claude-code-plugin-marketplace/plugins/bluestacks-tools/`](claude-code-plugin-marketplace/plugins/bluestacks-tools/) | BlueStacks 5 Android 模擬器自動化：透過 ADB 安裝 APK、啟動 app、操作 UI | |
-| [`claude-code-plugin-marketplace/plugins/coding-style-checker/`](claude-code-plugin-marketplace/plugins/coding-style-checker/) | Unity C# 程式碼規範：寫 `.cs` 時由 hook 自動檢查，另有 `/check-style` 手動檢查 | |
-| [`claude-code-plugin-marketplace/plugins/doc-format-tools/`](claude-code-plugin-marketplace/plugins/doc-format-tools/) | 文件輸出格式：HTML（dark mode）與 Markdown 技術規格文件的標準化輸出 | |
-| [`claude-code-plugin-marketplace/plugins/projb-noncli-guard/`](claude-code-plugin-marketplace/plugins/projb-noncli-guard/) | 非互動 session 的白名單防護：Telegram bot、`claude -p`、排程開的 session 只能做允許清單上的操作 | |
-| [`claude-code-plugin-marketplace/plugins/projb-verify/`](claude-code-plugin-marketplace/plugins/projb-verify/) | 功能與活動驗證：照企劃維護的測試流程，驗證遊戲的功能或上線活動 | |
-| [`claude-code-plugin-marketplace/plugins/protobuftester-mcp/`](claude-code-plugin-marketplace/plugins/protobuftester-mcp/) | ProtoBufTester MCP Server：讓 AI 對遊戲伺服器送收 ProtoBuf 封包、下 GM 指令做測試 | |
-| [`claude-code-plugin-marketplace/plugins/python-mcp/`](claude-code-plugin-marketplace/plugins/python-mcp/) | Python MCP Server：執行 Python 程式碼，處理 Excel、Word、PDF 文件 | |
-| [`claude-code-plugin-marketplace/plugins/telegram-bridge/`](claude-code-plugin-marketplace/plugins/telegram-bridge/) | 透過 Telegram 遠端操作 Claude Code：bot 的安裝、設定與管理 | |
-| [`claude-code-plugin-marketplace/plugins/team-common-bundle/`](claude-code-plugin-marketplace/plugins/team-common-bundle/) | 一鍵安裝包：團隊共用的插件（asana-tools、doc-format-tools、python-mcp、coding-style-checker、bluestacks-tools） | |
-| [`claude-code-plugin-marketplace/plugins/proja-bundle/`](claude-code-plugin-marketplace/plugins/proja-bundle/) | 一鍵安裝包：proja 專案專用的插件（protobuftester-mcp） | |
-| [`claude-code-plugin-marketplace/plugins/projb-bundle/`](claude-code-plugin-marketplace/plugins/projb-bundle/) | 一鍵安裝包：projb 測試機專用的插件（projb-noncli-guard） | |
-| [`claude-code-plugin-marketplace/plugins/projb-project-bundle/`](claude-code-plugin-marketplace/plugins/projb-project-bundle/) | 一鍵安裝包：projb 專案的測試流程（protobuftester-mcp、projb-verify） | |
+| [`activity-scheduler-automation/`](activity-scheduler-automation/) | 遊戲營運活動排程自動化：網頁表單排活動、n8n 送後台上線、Claude Code 上線後驗證，附本機 demo | 由我規劃，完成無web版本流程後，由同仁接續完善 |
+| [`claude-code-plugin-marketplace/plugins/asana-tools/`](claude-code-plugin-marketplace/plugins/asana-tools/) | Asana 任務處理：OAuth 設定、任務分析、附件處理、任務管線、任務驗證 | 我負責 |
+| [`claude-code-plugin-marketplace/plugins/bluestacks-tools/`](claude-code-plugin-marketplace/plugins/bluestacks-tools/) | BlueStacks 5 Android 模擬器自動化：透過 ADB 安裝 APK、啟動 app、操作 UI | 我負責 |
+| [`claude-code-plugin-marketplace/plugins/coding-style-checker/`](claude-code-plugin-marketplace/plugins/coding-style-checker/) | Unity C# 程式碼規範：寫 `.cs` 時由 hook 自動檢查，另有 `/check-style` 手動檢查 | 共同制定 |
+| [`claude-code-plugin-marketplace/plugins/doc-format-tools/`](claude-code-plugin-marketplace/plugins/doc-format-tools/) | 文件輸出格式：HTML（dark mode）與 Markdown 技術規格文件的標準化輸出 | 我負責 |
+| [`claude-code-plugin-marketplace/plugins/projb-noncli-guard/`](claude-code-plugin-marketplace/plugins/projb-noncli-guard/) | 非互動 session 的白名單防護：Telegram bot、`claude -p`、排程開的 session 只能做允許清單上的操作 | 我負責 |
+| [`claude-code-plugin-marketplace/plugins/projb-verify/`](claude-code-plugin-marketplace/plugins/projb-verify/) | 功能與活動驗證：照企劃維護的測試流程，驗證遊戲的功能或上線活動 | 由我規劃，同仁執行 |
+| [`claude-code-plugin-marketplace/plugins/protobuftester-mcp/`](claude-code-plugin-marketplace/plugins/protobuftester-mcp/) | ProtoBufTester MCP Server：讓 AI 對遊戲伺服器送收 ProtoBuf 封包、下 GM 指令做測試 | 由我規劃，同仁執行 |
+| [`claude-code-plugin-marketplace/plugins/python-mcp/`](claude-code-plugin-marketplace/plugins/python-mcp/) | Python MCP Server：執行 Python 程式碼，處理 Excel、Word、PDF 文件 | 由我製作初版，後續交由同仁疊代 |
+| [`claude-code-plugin-marketplace/plugins/telegram-bridge/`](claude-code-plugin-marketplace/plugins/telegram-bridge/) | 透過 Telegram 遠端操作 Claude Code：bot 的安裝、設定與管理 | 我負責 |
+| [`claude-code-plugin-marketplace/plugins/team-common-bundle/`](claude-code-plugin-marketplace/plugins/team-common-bundle/) | 一鍵安裝包：團隊共用的插件（asana-tools、doc-format-tools、python-mcp、coding-style-checker、bluestacks-tools） | 同仁建立 |
+| [`claude-code-plugin-marketplace/plugins/proja-bundle/`](claude-code-plugin-marketplace/plugins/proja-bundle/) | 一鍵安裝包：proja 專案專用的插件（protobuftester-mcp） | 同仁建立 |
+| [`claude-code-plugin-marketplace/plugins/projb-bundle/`](claude-code-plugin-marketplace/plugins/projb-bundle/) | 一鍵安裝包：projb 測試機專用的插件（projb-noncli-guard） | 同仁建立 |
+| [`claude-code-plugin-marketplace/plugins/projb-project-bundle/`](claude-code-plugin-marketplace/plugins/projb-project-bundle/) | 一鍵安裝包：projb 專案的測試流程（protobuftester-mcp、projb-verify） | 同仁建立 |
 
 ## 活動匯入流程
 
