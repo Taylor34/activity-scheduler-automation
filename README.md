@@ -29,6 +29,61 @@
 | [`claude-code-plugin-marketplace/plugins/projb-bundle/`](claude-code-plugin-marketplace/plugins/projb-bundle/) | 一鍵安裝包：projb 測試機專用的插件（projb-noncli-guard） | 同仁完成 |
 | [`claude-code-plugin-marketplace/plugins/projb-project-bundle/`](claude-code-plugin-marketplace/plugins/projb-project-bundle/) | 一鍵安裝包：projb 專案的測試流程（protobuftester-mcp、projb-verify） | 同仁完成 |
 
+## 完整工作流程
+
+正式環境裡，一檔活動從企劃排期到在遊戲裡開出來，會經過四個站：
+
+```mermaid
+flowchart LR
+    subgraph S1["① 資料來源"]
+        direction TB
+        GS["📄 Google 試算表<br/>（Google Drive）<br/>企劃排的活動計畫"]
+        CFG["⚙️ 伺服器常數檔 const.go<br/>＋ 企劃設定表 CSV"]
+    end
+
+    subgraph S2["② 活動排程網頁"]
+        direction TB
+        IMP["📥 從試算表匯入<br/>轉換 → 預覽 → 合併"]
+        FORM["📝 排活動<br/>下拉只列合法 ID<br/>即時檢查、多人協作"]
+        DB[("🗄️ 表單後台<br/>版本號＋異動歷史")]
+        SEND["🚀 送到後台<br/>切小批、逾時重試"]
+    end
+
+    subgraph S3["③ 匯入功能（n8n）"]
+        direction TB
+        FLOW["🔐 登入後台<br/>🔍 回查已存在的 ID<br/>✍️ 建活動、逐筆寫內容<br/>✅ 再回查確認<br/>📢 上線"]
+    end
+
+    subgraph S4["④ 遊戲後台"]
+        direction TB
+        API[("🎮 後台 API")]
+    end
+
+    GS --> IMP --> FORM
+    CFG -. "產生器產出下拉選項" .-> FORM
+    FORM <--> DB
+    FORM --> SEND --> FLOW --> API
+    FLOW -. "每一步回寫進度" .-> SEND
+
+    classDef src fill:#e8f0fe,stroke:#4285f4,color:#1a1a1a
+    classDef web fill:#e6f4ea,stroke:#34a853,color:#1a1a1a
+    classDef n8n fill:#fde7e9,stroke:#ea4b71,color:#1a1a1a
+    classDef be fill:#fef7e0,stroke:#f9ab00,color:#1a1a1a
+    class GS,CFG src
+    class IMP,FORM,DB,SEND web
+    class FLOW n8n
+    class API be
+```
+
+| 站 | 誰負責 | 做什麼 | 擋掉什麼錯 |
+|---|---|---|---|
+| **① 資料來源** | 企劃、工程 | 企劃在 Google Drive 的試算表排活動計畫；工程維護伺服器常數檔，企劃維護設定表 | — |
+| **② 活動排程網頁** | 企劃 | 從試算表一鍵匯入並預覽，或直接在網頁上排；選項由常數檔與設定表產生，存檔有版本號和歷史 | ID 填錯、配套漏填、跨服分組對不上、多人互蓋 |
+| **③ 匯入功能（n8n）** | 自動 | 唯一碰後台的地方：登入、回查、寫入、再回查、上線，每一步回報給網頁 | 重複匯入、後台回「成功」其實沒寫進去 |
+| **④ 遊戲後台** | — | 活動寫入並上線，玩家看得到 | — |
+
+> 另有選用的第 ⑤ 站：上線後由 Claude Code（`claude -p` + MCP）從玩家端驗證活動開得起來，設計與防護見 [`activity-scheduler-automation/README.md`](activity-scheduler-automation/README.md#4-ai-應用治理讓-agent-改正式資料怎麼確保安全)。
+
 ## 活動匯入流程
 
 企劃、AI、MCP 在整條流程中各自負責的步驟：從企劃在 Google Drive 排活動計畫開始，經資料合法性檢查、產生 xlsx 與 json，先在測試服匯入、啟動、連線驗證，通過後進 git 版控，再到正式服重複同樣的匯入與驗證。每一個測試關卡失敗就停下來，找出是哪個流程出錯。
